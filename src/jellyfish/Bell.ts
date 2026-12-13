@@ -1,7 +1,8 @@
+import { bellMaterial } from '../materials/tissue'
 import { contraction } from '../animation/pulse'
 import {
-  BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage,
-  Mesh, MeshPhongMaterial, Sphere, Vector3,
+  BufferAttribute, BufferGeometry, DynamicDrawUsage,
+  Mesh, MeshPhysicalMaterial, Sphere, Vector3,
 } from 'three'
 
 const columns = 96
@@ -47,15 +48,13 @@ export function marginPosition(angle: number, seconds: number, out = new Vector3
   return out.lerp(sample(rows - 1, (i + 1) % columns, pulse, nextPoint), index - i)
 }
 
-export class Bell extends Mesh<BufferGeometry, MeshPhongMaterial> {
+export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
   private readonly positions = new BufferAttribute(new Float32Array(vertexCount * 3), 3)
     .setUsage(DynamicDrawUsage)
   private readonly point = new Vector3()
 
   constructor() {
-    super(new BufferGeometry(), new MeshPhongMaterial({
-      color: 0xd8d8d8, shininess: 24, side: DoubleSide,
-    }))
+    super(new BufferGeometry(), bellMaterial())
     const uv = new BufferAttribute(new Float32Array(vertexCount * 2), 2)
     const indices: number[] = []
     this.positions.setXYZ(0, 0, height, 0)

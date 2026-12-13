@@ -1,7 +1,8 @@
+import { oralArmMaterial, ribbonColors } from '../materials/tissue'
 import { contraction } from '../animation/pulse'
 import {
-  BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group,
-  Mesh, MeshPhongMaterial, Sphere, Vector3,
+  BufferAttribute, BufferGeometry, DynamicDrawUsage, Group,
+  Mesh, Sphere, Vector3,
 } from 'three'
 import { oralArmRoot } from './Bell'
 
@@ -25,6 +26,7 @@ function ribbonGeometry() {
     }
   }
   geometry.setIndex(indices)
+  geometry.setAttribute('color', ribbonColors(rows, across))
   geometry.setAttribute('uv', uv)
   for (const name of ['position', 'normal']) {
     geometry.setAttribute(name, new BufferAttribute(new Float32Array(count * 3), 3)
@@ -36,9 +38,7 @@ function ribbonGeometry() {
 
 export class OralArms extends Group {
   private readonly root = new Vector3()
-  private readonly material = new MeshPhongMaterial({
-    color: 0xd8d8d8, side: DoubleSide, shininess: 18,
-  })
+  private readonly material = oralArmMaterial()
   readonly arms = lengths.map(() => new Mesh(ribbonGeometry(), this.material))
 
   constructor() {

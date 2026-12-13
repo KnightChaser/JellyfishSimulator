@@ -1,3 +1,4 @@
+import { strandColors, tentacleMaterial } from '../materials/tissue'
 import {
   BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, MeshPhongMaterial, Sphere, Vector3,
 } from 'three'
@@ -43,7 +44,7 @@ export class Tentacles extends Mesh<BufferGeometry, MeshPhongMaterial> {
   private readonly radial = new Vector3()
 
   constructor() {
-    super(new BufferGeometry(), new MeshPhongMaterial({ color: 0xc5b8e5, shininess: 18 }))
+    super(new BufferGeometry(), tentacleMaterial())
     const indices: number[] = []
     for (let strand = 0; strand < count; strand++) {
       for (let j = 0; j < segments; j++) {
@@ -56,6 +57,7 @@ export class Tentacles extends Mesh<BufferGeometry, MeshPhongMaterial> {
       }
     }
     this.geometry.setIndex(indices)
+    this.geometry.setAttribute('color', strandColors(count, segments, sides))
     this.geometry.setAttribute('position', this.positions)
     this.geometry.setAttribute('normal', this.normals)
     this.geometry.boundingSphere = new Sphere(new Vector3(0, -2, 0), 2.7)

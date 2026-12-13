@@ -1,3 +1,4 @@
+import { setupLighting } from './scene/lighting'
 import { Jellyfish } from './jellyfish/Jellyfish'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -19,10 +20,9 @@ controls.enablePan = false
 controls.minDistance = 1.5
 controls.maxDistance = 15
 
-// Fixed lighting reveals surface curvature during orbit.
-const light = new THREE.DirectionalLight(0xfff0ff, 2.5)
-light.position.set(-3, 4, 3)
-scene.add(light, new THREE.HemisphereLight(0xe6dcff, 0x7352e8, 1.2))
+const environment = setupLighting(scene, renderer)
+if (import.meta.hot) import.meta.hot.dispose(() => environment.dispose())
+
 const jellyfish = new Jellyfish()
 scene.add(jellyfish)
 
