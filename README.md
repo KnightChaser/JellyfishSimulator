@@ -40,11 +40,13 @@ through the composer. The group combines six meshes and three materials.
 
 - **Bell.** A single apex and 48 rings of 96 vertices form an indexed dome.
   The shared seam and disk UVs keep the surface continuous. Sixteen scallops
-  follow the rim as the lower rings contract on a 3.6-second cycle.
+  follow the rim through a 2.6-second stroke. The crown rises and the shoulders
+  draw in ahead of the rim, then the dome spreads into a shallow disc.
 - **Tentacles.** One indexed mesh contains 32 seeded curves, each swept into
   a tapered tube with 64 segments and eight sides. Rim displacement is linear
   in contraction, so each strand caches its relaxed and contracted endpoints.
-  The 32 strands reuse 65 delayed pulse samples, with zero lag at their roots.
+  The 32 strands reuse 65 delayed pulse samples, with zero lag at their roots
+  and progressively weaker motion toward their tips.
 - **Oral arms.** Four 80 × 8 ribbon grids follow points under the crown.
   Varying the cross-section angle, width and edge displacement creates twists
   and folds. Contraction travels from the roots toward the tips.

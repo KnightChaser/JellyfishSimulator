@@ -10,7 +10,7 @@ export function resize(
   if (width <= 0 || height <= 0) return
   camera.aspect = width / height
   // Preserve horizontal room for the trailing tips on narrow screens.
-  camera.zoom = Math.min(1, camera.aspect / 0.58)
+  camera.zoom = Math.min(1, camera.aspect / 0.67)
   camera.updateProjectionMatrix()
   const ratio = Math.min(pixelRatio, 2)
   renderer.setDrawingBufferSize(width, height, ratio)

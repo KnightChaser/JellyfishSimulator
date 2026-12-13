@@ -39,7 +39,7 @@ export class Jellyfish extends Group {
     this.oralArms.update(time)
 
     // A small lift follows each contraction, superimposed on a slower drift.
-    this.position.y = 0.11 * Math.sin(0.47 * time) + 0.09 * (contraction(time - 0.45) - 0.375)
+    this.position.y = 0.055 * Math.sin(0.47 * time) + 0.24 * (contraction(time - 0.18) - 0.5)
     this.rotation.y = 0.055 * time + 0.08 * Math.sin(0.31 * time)
   }
 }

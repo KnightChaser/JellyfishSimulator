@@ -36,11 +36,14 @@ it('keeps the same nondegenerate indexed surface throughout the pulse', () => {
   expect(position.array).toEqual(initial)
 })
 
-it('contracts the rim while keeping the crown fixed', () => {
+it('sweeps from a shallow, wide bell to a tall, tucked dome', () => {
   const bell = new Bell()
   const p = bell.geometry.attributes.position
-  const crown = p.getY(0)
+  const open = marginPosition(0, 0)
+  const spreadHeight = p.getY(0) - open.y
+  expect(spreadHeight / (2 * open.x)).toBeLessThan(0.2)
   bell.update(pulsePeriod / 2)
-  expect(p.getY(0)).toBe(crown)
-  expect(marginPosition(0, pulsePeriod / 2).x).toBeLessThan(marginPosition(0, 0).x)
+  const tucked = marginPosition(0, pulsePeriod / 2)
+  expect(p.getY(0) - tucked.y).toBeGreaterThan(2.4 * spreadHeight)
+  expect(tucked.x).toBeLessThan(0.55 * open.x)
 })

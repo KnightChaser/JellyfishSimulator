@@ -64,14 +64,16 @@ export class Tentacles extends Mesh<BufferGeometry, MeshPhongMaterial> {
     this.geometry.setAttribute('color', strandColors(count, segments, sides))
     this.geometry.setAttribute('position', this.positions)
     this.geometry.setAttribute('normal', this.normals)
-    this.geometry.boundingSphere = new Sphere(new Vector3(0, -2, 0), 2.7)
+    this.geometry.boundingSphere = new Sphere(new Vector3(0, -2, 0), 2.9)
     this.update(0)
   }
 
   update(seconds: number) {
     const { curve, tangent, axis, binormal, radial } = this
     for (let j = 0; j <= segments; j++) {
-      this.delays[j] = contraction(seconds - 1.4 * j / segments)
+      // Water drag attenuates the rim impulse toward each free tip.
+      const s = j / segments
+      this.delays[j] = 0.5 + (1 - 0.75 * s) * (contraction(seconds - 1.4 * s) - 0.5)
     }
     let vertex = 0
     for (const strand of this.strands) {

@@ -8,8 +8,6 @@ import {
 const columns = 96
 const rows = 48
 const lobes = 16
-const radius = 1
-const height = 0.85
 const tau = 2 * Math.PI
 const vertexCount = 1 + rows * columns
 
@@ -18,24 +16,30 @@ const directions = Array.from({ length: columns }, (_, i) => {
   return { x: Math.cos(angle), z: Math.sin(angle), scallop: Math.cos(lobes * angle) }
 })
 
-// Broaden the shoulders, then curl the lower skirt inward during the pulse.
+// The upper bell starts drawing in before the rim. The rim itself still
+// follows the shared pulse exactly, including the cached tentacle anchors.
+const shoulderLead = 0.24
+const crownY = (pulse: number) => 0.60 + 0.34 * pulse
 const rings = Array.from({ length: rows }, (_, i) => {
   const u = (i + 1) / rows
   const a = u * Math.PI / 2
   return {
-    u,
-    r: radius * Math.sin(a) * (1 + 0.08 * Math.cos(a) ** 2 - 0.045 * u ** 8),
-    y: height * Math.cos(a),
-    skirt: u ** 4,
-    edge: u ** 9,
+    u, span: Math.sin(a), rise: Math.cos(a),
+    skirt: u ** 4, edge: u ** 9,
   }
 })
 
-function sample(row: number, column: number, pulse: number, out: Vector3) {
-  const { r, y, skirt, edge } = rings[row]
+function sample(row: number, column: number, pulse: number, out: Vector3, shoulder = pulse) {
+  const { span, rise, skirt, edge } = rings[row]
   const { x, z, scallop } = directions[column]
-  const radial = r + radius * (0.019 * edge * scallop - 0.19 * skirt * pulse)
-  return out.set(radial * x, y - height * (0.034 * edge * scallop + 0.12 * skirt * pulse), radial * z)
+  // A broad, shallow saucer becomes a tall dome. The trailing skirt
+  // flares during the stroke, then tucks under the contracted shoulders.
+  const squeeze = shoulder + (pulse - shoulder) * skirt
+  const radial = span * (1.29 - 0.46 * squeeze - 0.17 * pulse * skirt)
+    + 0.019 * edge * scallop
+  const rimY = 0.17 - 0.39 * pulse
+  const y = rimY + (crownY(pulse) - rimY) * rise - 0.025 * edge * scallop
+  return out.set(radial * x, y, radial * z)
 }
 
 // Interpolate along the actual polygon edge so attachments stay on the mesh.
@@ -57,7 +61,6 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
     super(new BufferGeometry(), bellMaterial())
     const uv = new BufferAttribute(new Float32Array(vertexCount * 2), 2)
     const indices: number[] = []
-    this.positions.setXYZ(0, 0, height, 0)
     uv.setXY(0, 0.5, 0.5)
 
     // Disk UVs let the fan and every ring share vertices across the seam.
@@ -77,7 +80,7 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
     this.geometry.setIndex(indices)
     this.geometry.setAttribute('uv', uv)
     this.geometry.setAttribute('position', this.positions)
-    this.geometry.boundingSphere = new Sphere(new Vector3(), Math.hypot(radius * 1.1, height))
+    this.geometry.boundingSphere = new Sphere(new Vector3(), 1.4)
     this.geometry.setAttribute('normal', new BufferAttribute(new Float32Array(vertexCount * 3), 3)
       .setUsage(DynamicDrawUsage))
     this.update(0)
@@ -85,10 +88,12 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
 
   update(seconds: number) {
     const pulse = contraction(seconds)
+    const shoulder = contraction(seconds + shoulderLead)
+    this.positions.setXYZ(0, 0, crownY(pulse), 0)
     let vertex = 1
     for (let row = 0; row < rows; row++) {
       for (let i = 0; i < columns; i++) {
-        const p = sample(row, i, pulse, this.point)
+        const p = sample(row, i, pulse, this.point, shoulder)
         this.positions.setXYZ(vertex++, p.x, p.y, p.z)
       }
     }
@@ -99,5 +104,5 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
 
 // Sample four vertices on the fifth ring, just inside the crown.
 export function oralArmRoot(index: number, seconds: number, out: Vector3) {
-  return sample(4, 6 + index * columns / 4, contraction(seconds), out)
+  return sample(4, 6 + index * columns / 4, contraction(seconds), out, contraction(seconds + shoulderLead))
 }
