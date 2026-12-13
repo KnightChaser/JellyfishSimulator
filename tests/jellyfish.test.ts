@@ -1,6 +1,6 @@
 import { Scene } from 'three'
 import { expect, it, vi } from 'vitest'
-import { contraction, pulsePeriod } from '../src/animation/pulse'
+import { contraction, flatTime, pulsePeriod, restTime, strokeLift, thrustTime } from '../src/animation/pulse'
 import { Jellyfish } from '../src/jellyfish/Jellyfish'
 
 function meshes(model: Jellyfish) {
@@ -41,11 +41,24 @@ it('keeps geometry stable and drift bounded at samples across an hour', () => {
   expect(model.rotation.y).toBeGreaterThan(0)
 })
 
-it('cycles smoothly through full contraction and relaxation', () => {
-  expect(contraction(0)).toBe(0)
-  expect(contraction(pulsePeriod / 2)).toBe(1)
-  expect(contraction(pulsePeriod)).toBe(0)
-  expect(contraction(-0.01)).toBeCloseTo(contraction(pulsePeriod - 0.01), 10)
+it('flattens slowly, drives upward, then settles into a relaxed pause', () => {
+  expect(contraction(0)).toBe(0.5)
+  expect(contraction(flatTime)).toBe(0)
+  expect(contraction(thrustTime)).toBe(1)
+  expect(thrustTime - flatTime).toBeLessThan(flatTime / 2)
+  expect(strokeLift(thrustTime)).toBeGreaterThan(strokeLift(flatTime) + 0.15)
+  const peaks = [0.26, 0.52, 0.78, 1.04].map(dt => contraction(thrustTime + dt) - 0.5)
+  peaks.forEach((value, i) => {
+    expect(Math.sign(value)).toBe(i % 2 ? 1 : -1)
+    expect(Math.abs(value)).toBeLessThan(i ? Math.abs(peaks[i - 1]) : 0.5)
+  })
+  for (let t = restTime; t <= pulsePeriod; t += 0.01) {
+    expect(contraction(t)).toBe(0.5)
+    expect(strokeLift(t)).toBe(0)
+  }
+  for (const t of [0, flatTime, thrustTime, restTime, pulsePeriod]) {
+    expect(contraction(t - 0.0001)).toBeCloseTo(contraction(t + 0.0001), 5)
+  }
 })
 
 it('reproduces all six indexed meshes from a fresh model at the same time', () => {

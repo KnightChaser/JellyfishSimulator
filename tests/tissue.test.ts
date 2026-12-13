@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { MeshPhysicalMaterial, ShaderLib, type WebGLRenderer } from 'three'
-import { pulsePeriod } from '../src/animation/pulse'
+import { flatTime, thrustTime } from '../src/animation/pulse'
 import { Jellyfish } from '../src/jellyfish/Jellyfish'
 
 it('extends both Three shaders while keeping the original output stage and live pulse', () => {
@@ -18,9 +18,9 @@ it('extends both Three shaders while keeping the original output stage and live 
     expect(shader.fragmentShader.match(/#include <colorspace_fragment>/g)).toHaveLength(1)
     const pulse = shader.uniforms.uPulse
     const version = material.version
-    model.update(0)
+    model.update(flatTime)
     expect(pulse.value).toBe(0)
-    model.update(pulsePeriod / 2)
+    model.update(thrustTime)
     expect(pulse.value).toBe(1)
     expect(material.version).toBe(version)
   }

@@ -1,4 +1,4 @@
-import { pulsePeriod } from '../src/animation/pulse'
+import { flatTime, pulsePeriod, thrustTime } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
 import { Bell, marginPosition } from '../src/jellyfish/Bell'
@@ -39,11 +39,12 @@ it('keeps the same nondegenerate indexed surface throughout the pulse', () => {
 it('sweeps from a shallow, wide bell to a tall, tucked dome', () => {
   const bell = new Bell()
   const p = bell.geometry.attributes.position
-  const open = marginPosition(0, 0)
+  bell.update(flatTime)
+  const open = marginPosition(0, flatTime)
   const spreadHeight = p.getY(0) - open.y
   expect(spreadHeight / (2 * open.x)).toBeLessThan(0.2)
-  bell.update(pulsePeriod / 2)
-  const tucked = marginPosition(0, pulsePeriod / 2)
+  bell.update(thrustTime)
+  const tucked = marginPosition(0, thrustTime)
   expect(p.getY(0) - tucked.y).toBeGreaterThan(2.4 * spreadHeight)
   expect(tucked.x).toBeLessThan(0.55 * open.x)
 })

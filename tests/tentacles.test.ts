@@ -45,7 +45,7 @@ it('keeps tube frames aligned across successive animation frames', () => {
   const before = normals.array.slice()
   const n = new Vector3()
   let minimum = 1
-  for (let frame = 1; frame <= 30; frame++) {
+  for (let frame = 1; frame <= pulsePeriod * 60; frame++) {
     mesh.update(frame / 60)
     for (let i = 0; i < normals.count; i += 8) {
       n.fromBufferAttribute(normals, i)

@@ -1,4 +1,4 @@
-import { contraction, pulsePeriod } from '../animation/pulse'
+import { contraction, flatTime, thrustTime } from '../animation/pulse'
 import { strandColors, tentacleMaterial } from '../materials/tissue'
 import {
   BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, MeshPhongMaterial, Sphere, Vector3,
@@ -21,8 +21,8 @@ function makeStrands(seed: number) {
   }
   return Array.from({ length: count }, (_, i) => ({
     // Margin displacement is linear in contraction, so cache both extremes.
-    relaxed: marginPosition(tau * i / count, 0),
-    contracted: marginPosition(tau * i / count, pulsePeriod / 2),
+    spread: marginPosition(tau * i / count, flatTime),
+    contracted: marginPosition(tau * i / count, thrustTime),
     length: 2.5 + 1.5 * random(),
     amplitude: 0.12 + 0.15 * random(),
     frequency: tau * (1.1 + 1.3 * random()),
@@ -73,14 +73,15 @@ export class Tentacles extends Mesh<BufferGeometry, MeshPhongMaterial> {
     for (let j = 0; j <= segments; j++) {
       // Water drag attenuates the rim impulse toward each free tip.
       const s = j / segments
-      this.delays[j] = 0.5 + (1 - 0.75 * s) * (contraction(seconds - 1.4 * s) - 0.5)
+      const lag = s * (0.36 + 0.32 * s)
+      this.delays[j] = 0.5 + (1 - 0.75 * s) * (contraction(seconds - lag) - 0.5)
     }
     let vertex = 0
     for (const strand of this.strands) {
       for (let j = 0; j <= segments; j++) {
         const s = j / segments
         // Propagate the pulse down the strand with zero delay at the root.
-        const p = curve[j].lerpVectors(strand.relaxed, strand.contracted, this.delays[j])
+        const p = curve[j].lerpVectors(strand.spread, strand.contracted, this.delays[j])
         const wave = strand.frequency * s - strand.speed * seconds + strand.phase
         const amplitude = strand.amplitude * s
         p.x += amplitude * Math.sin(wave)

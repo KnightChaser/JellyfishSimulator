@@ -40,8 +40,9 @@ through the composer. The group combines six meshes and three materials.
 
 - **Bell.** A single apex and 48 rings of 96 vertices form an indexed dome.
   The shared seam and disk UVs keep the surface continuous. Sixteen scallops
-  follow the rim through a 2.6-second stroke. The crown rises and the shoulders
-  draw in ahead of the rim, then the dome spreads into a shallow disc.
+  follow the rim through a four-second stroke. The bell spreads for 1.28 seconds,
+  draws inward over 0.44 seconds, then rebounds with exponentially decreasing
+  amplitude for 1.60 seconds. It rests for 0.68 seconds before repeating.
 - **Tentacles.** One indexed mesh contains 32 seeded curves, each swept into
   a tapered tube with 64 segments and eight sides. Rim displacement is linear
   in contraction, so each strand caches its relaxed and contracted endpoints.

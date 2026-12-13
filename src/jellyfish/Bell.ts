@@ -18,7 +18,7 @@ const directions = Array.from({ length: columns }, (_, i) => {
 
 // The upper bell starts drawing in before the rim. The rim itself still
 // follows the shared pulse exactly, including the cached tentacle anchors.
-const shoulderLead = 0.24
+const shoulderLead = 0.065
 const crownY = (pulse: number) => 0.60 + 0.34 * pulse
 const rings = Array.from({ length: rows }, (_, i) => {
   const u = (i + 1) / rows
