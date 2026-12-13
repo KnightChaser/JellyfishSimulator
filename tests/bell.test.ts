@@ -1,3 +1,4 @@
+import { surfaceSize } from '../src/jellyfish/bellShell'
 import { evaluate, referenceRing } from '../src/jellyfish/bellProfile'
 import { deformation, flatTime, pulsePeriod, thrustTime } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
@@ -38,7 +39,7 @@ it('keeps the same nondegenerate indexed surface throughout the pulse', () => {
       if (face.dot(c.fromBufferAttribute(normal, index.getX(i))) <= 0) throw new Error('Reversed face')
     }
     expect(minimumArea).toBeGreaterThan(0)
-    const last = position.count - 1
+    const last = surfaceSize - 1
     a.fromBufferAttribute(position, last)
     b.fromBufferAttribute(position, last - 95)
     expect(marginPosition(-Math.PI / 96, time).distanceTo(a.lerp(b, 0.5))).toBeLessThan(1e-6)
@@ -57,7 +58,7 @@ it('keeps the dome stable while the skirt flares down and folds up', () => {
   expect(crownTravel).toBeLessThan(0.15)
   let upperMax = 0
   let skirtMax = 0
-  for (let i = 1; i < p.count; i++) {
+  for (let i = 1; i < surfaceSize; i++) {
     const { h } = referenceRing(Math.ceil(i / 96) / 48)
     const travel = Math.hypot(p.getX(i) - open[3 * i],
       p.getY(i) - open[3 * i + 1], p.getZ(i) - open[3 * i + 2])
@@ -83,7 +84,7 @@ it('keeps each meridian continuous across the dome and skirt through a stroke', 
     bell.update(frame * pulsePeriod / 120)
     for (let column = 0; column < 96; column++) {
       previous.fromBufferAttribute(position, 0)
-      for (let i = 1 + column; i < position.count; i += 96) {
+      for (let i = 1 + column; i < surfaceSize; i += 96) {
         current.fromBufferAttribute(position, i)
         minimumDrop = Math.min(minimumDrop, previous.y - current.y)
         largestStep = Math.max(largestStep, current.distanceTo(previous))
@@ -125,7 +126,7 @@ it('uses neutral height for material regions and turns outward below the shoulde
 it('lets different parts of the hem trail the stroke and settle without recoil', () => {
   const bell = new Bell()
   const p = bell.geometry.attributes.position
-  const start = p.count - 96
+  const start = surfaceSize - 96
   const radius = (i: number) => Math.hypot(p.getX(start + i), p.getZ(start + i))
   const neutral = Array.from({ length: 96 }, (_, i) => radius(i))
   for (let cycle = 0; cycle < 3; cycle++) {

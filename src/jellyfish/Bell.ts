@@ -1,3 +1,4 @@
+import { closeShell, columns, rows, surfacePoint, surfaceSize, updateShell, vertexCount } from './bellShell'
 import { evaluate, referenceRing } from './bellProfile'
 import { bellMaterial } from '../materials/tissue'
 import { contraction } from '../animation/pulse'
@@ -6,11 +7,8 @@ import {
   Mesh, MeshPhysicalMaterial, Sphere, Vector3,
 } from 'three'
 
-const columns = 96
-const rows = 48
 const lobes = 16
 const tau = 2 * Math.PI
-const vertexCount = 1 + rows * columns
 
 const directions = Array.from({ length: columns }, (_, i) => {
   const angle = tau * i / columns
@@ -74,13 +72,26 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
       }
     }
 
+    this.geometry.setAttribute('region', closeShell(indices, uv))
     this.geometry.setIndex(indices)
     this.geometry.setAttribute('uv', uv)
     this.geometry.setAttribute('position', this.positions)
-    this.geometry.boundingSphere = new Sphere(new Vector3(), 1.4)
+    this.geometry.boundingSphere = new Sphere(new Vector3(), 1.5)
     this.geometry.setAttribute('normal', new BufferAttribute(new Float32Array(vertexCount * 3), 3)
       .setUsage(DynamicDrawUsage))
     this.update(0)
+  }
+
+  outerSurfacePosition(u: number, angle: number, out = new Vector3()) {
+    return surfacePoint(this.positions, 0, u, angle, out)
+  }
+
+  innerSurfacePosition(u: number, angle: number, out = new Vector3()) {
+    return surfacePoint(this.positions, surfaceSize, u, angle, out)
+  }
+
+  rimAttachmentPosition(angle: number, out = new Vector3()) {
+    return this.outerSurfacePosition(1, angle, out)
   }
 
   update(seconds: number) {
@@ -94,8 +105,12 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
         this.positions.setXYZ(vertex++, p.x, p.y, p.z)
       }
     }
+    updateShell(this.positions, directions)
     this.positions.needsUpdate = true
     this.geometry.computeVertexNormals()
+    const normal = this.geometry.attributes.normal
+    normal.setXYZ(0, 0, 1, 0)
+    normal.setXYZ(surfaceSize, 0, -1, 0)
   }
 }
 
