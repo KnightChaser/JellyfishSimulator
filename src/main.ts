@@ -23,7 +23,7 @@ controls.maxDistance = 15
 const environment = setupLighting(scene, renderer)
 if (import.meta.hot) import.meta.hot.dispose(() => environment.dispose())
 
-const jellyfish = new Jellyfish()
+const jellyfish = new Jellyfish(!new URLSearchParams(location.search).has('pbr'))
 scene.add(jellyfish)
 
 function fitViewport() {

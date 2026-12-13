@@ -1,3 +1,4 @@
+import { extendTissue, tissueUniforms } from '../materials/extendTissue'
 import { Group } from 'three'
 import { contraction } from '../animation/pulse'
 import { Bell } from './Bell'
@@ -9,14 +10,22 @@ export class Jellyfish extends Group {
   readonly tentacles = new Tentacles()
   readonly oralArms = new OralArms()
 
-  constructor() {
+  private readonly uniforms = tissueUniforms()
+
+  constructor(useTissue = true) {
     super()
+    if (useTissue) {
+      extendTissue(this.bell.material, 'bell', this.uniforms)
+      // All four ribbons share the same material.
+      extendTissue(this.oralArms.arms[0].material, 'arm', this.uniforms)
+    }
     this.add(this.bell, this.tentacles, this.oralArms)
     this.update(0)
   }
 
   // Absolute seconds keep every component in sync even after dropped frames.
   update(time: number) {
+    this.uniforms.uPulse.value = contraction(time)
     this.bell.update(time)
     this.tentacles.update(time)
     this.oralArms.update(time)
