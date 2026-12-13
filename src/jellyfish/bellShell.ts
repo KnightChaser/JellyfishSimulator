@@ -11,7 +11,7 @@ export const vertexCount = 2 * surfaceSize + lip.length * columns
 const rim = surfaceSize - columns
 export const thickness: readonly number[] = Array.from({ length: rows + 1 }, (_, i) => {
   const { h } = referenceRing(i / rows)
-  return 0.035 + 0.155 * (1 - h * h) ** 2
+  return 0.035 + 0.155 * (1 - h * h) ** 2.2
 })
 
 export function closeShell(indices: number[], uv: BufferAttribute) {

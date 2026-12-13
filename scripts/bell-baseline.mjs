@@ -17,7 +17,8 @@ const server = await createServer({
       const loop = 'renderer.setAnimationLoop((time) => {'
       assert.ok(code.includes(loop))
       return code.replace(loop, `
-        import { flatTime, thrustTime, restTime } from './animation/pulse'
+        import { flatTime, thrustTime, restTime, pulsePeriod } from './animation/pulse'
+        window.period = pulsePeriod
         window.poses = { expansion: flatTime, contraction: thrustTime, glide: restTime }
         import { columns, rows, surfaceSize } from './jellyfish/bellShell'
         window.layout = { columns, rows, surfaceSize }
@@ -30,6 +31,12 @@ const server = await createServer({
           jellyfish.bell.material = underside ? clay : original
           camera.position.set(0, underside ? -2.5 : 0.3, underside ? 3.4 : 4.6)
           camera.lookAt(0, 0.3, 0)
+          if (window.view) {
+            const [yaw, pitch, distance, height] = window.view
+            camera.position.setFromSphericalCoords(distance, Math.PI / 2 - pitch, yaw)
+            camera.position.y += height
+            camera.lookAt(0, height, 0)
+          }
       `)
     },
   }],
@@ -106,6 +113,56 @@ try {
     return canvas.toDataURL().split(',')[1]
   }, sections)
   await writeFile(dir + '/sections.png', Buffer.from(plot, 'base64'))
+  if (process.argv.includes('--review')) {
+    const sheets = await page.evaluate(async () => {
+      window.underside = false
+      const source = document.querySelector('canvas')
+      function sheet(cols, rows, width, height) {
+        const canvas = document.createElement('canvas')
+        canvas.width = width * cols
+        canvas.height = height * rows
+        const ctx = canvas.getContext('2d')
+        return {
+          capture(i) {
+            ctx.drawImage(source, i % cols * width, Math.floor(i / cols) * height, width, height)
+          },
+          png: () => canvas.toDataURL().split(',')[1],
+        }
+      }
+      const angles = sheet(3, 6, 440, 264)
+      const views = [
+        [0, 0, 4.6, 0.3], [Math.PI / 2, 0, 4.6, 0.3], [Math.PI / 4, 0.32, 4.6, 0.3],
+        [0, Math.PI / 2, 4.6, 0.3], [0, -0.76, 4.6, 0.3], [0, -0.12, 2.2, -0.04],
+      ]
+      views.forEach((view, row) => {
+        window.view = view
+        Object.values(window.poses).forEach((seconds, col) => {
+          window.draw(seconds * 1000)
+          angles.capture(3 * row + col)
+        })
+      })
+      const playback = sheet(6, 3, 240, 144)
+      const period = window.period * 1000
+      const phases = [0, 0.32, 0.39, 0.46, 0.62, 0.85]
+      let sample = 0
+      const start = await new Promise(requestAnimationFrame)
+      while (true) {
+        const elapsed = (await new Promise(requestAnimationFrame)) - start
+        const yaw = 2 * Math.PI * elapsed / (3 * period)
+        window.view = [yaw, 0.55 * Math.sin(yaw), 4.6, 0.3]
+        window.draw(elapsed)
+        if (sample < 18 && elapsed >= period * (Math.floor(sample / 6) + phases[sample % 6])) {
+          playback.capture(sample++)
+        }
+        if (elapsed >= 3 * period) break
+      }
+      if (sample !== 18) throw new Error('Incomplete playback')
+      return { angles: angles.png(), playback: playback.png() }
+    })
+    for (const [name, data] of Object.entries(sheets)) {
+      await writeFile(dir + '/' + name + '.png', Buffer.from(data, 'base64'))
+    }
+  }
   assert.deepEqual(errors, [])
   await writeFile(dir + '/profiles.csv', lines.join('\n') + '\n')
   console.log('Saved three poses and', lines.length - 1, 'samples in', dir)

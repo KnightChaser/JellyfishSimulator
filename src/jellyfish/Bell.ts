@@ -29,8 +29,8 @@ function sample(row: number, column: number, pulse: number, out: Vector3, should
   const lag = ring.h ** 3 * (1.06 + 0.24 * softness)
   const local = pulse + (0.45 - lag) * (shoulder - pulse)
   const d = 2 * local - 1
-  const radial = evaluate(ring.radius, d) + 0.019 * hem
-  const y = evaluate(ring.y, d) - 0.025 * hem
+  const radial = evaluate(ring.radius, d) + 0.015 * hem
+  const y = evaluate(ring.y, d) - 0.021 * hem
   return out.set(radial * x, y, radial * z)
 }
 
