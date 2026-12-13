@@ -1,4 +1,4 @@
-import { surfaceSize } from '../src/jellyfish/bellShell'
+import { lipCenter, columns, surfaceSize } from '../src/jellyfish/bellShell'
 import { evaluate, referenceRing } from '../src/jellyfish/bellProfile'
 import { deformation, flatTime, pulsePeriod, restTime, thrustTime } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
@@ -39,7 +39,7 @@ it('keeps the same nondegenerate indexed surface throughout the pulse', () => {
       if (face.dot(c.fromBufferAttribute(normal, index.getX(i))) <= 0) throw new Error('Reversed face')
     }
     expect(minimumArea).toBeGreaterThan(0)
-    const last = surfaceSize - 1
+    const last = lipCenter + columns - 1
     a.fromBufferAttribute(position, last)
     b.fromBufferAttribute(position, last - 95)
     expect(marginPosition(-Math.PI / 96, time).distanceTo(a.lerp(b, 0.5))).toBeLessThan(1e-6)

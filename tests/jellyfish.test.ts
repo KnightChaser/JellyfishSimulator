@@ -105,7 +105,8 @@ it('detaches the group and releases each mesh buffer and shared material once', 
   const scene = new Scene()
   scene.add(model)
   const resources = new Set(meshes(model).flatMap(mesh => [mesh.geometry, mesh.material]))
-  expect(resources.size).toBe(9)
+  expect(new Set(model.oralArms.arms.map(arm => arm.material)).size).toBe(1)
+  expect(new Set(meshes(model).map(mesh => mesh.geometry)).size).toBe(meshes(model).length)
   const listeners = Array.from(resources, resource => {
     const onDispose = vi.fn()
     resource.addEventListener('dispose', onDispose)

@@ -40,6 +40,20 @@ export function closeShell(indices: number[], uv: BufferAttribute) {
   return region
 }
 
+export const lipCenter = 2 * surfaceSize + columns
+const innerWall = { inward: 1, forward: 0 }
+
+// The same section offset serves both the live mesh and delayed attachment samples.
+export function shellOffset(row: number, direction: { x: number, z: number }, r: number, y: number,
+  dr: number, dy: number, out: Vector3, section = row === rows ? lip[1] : innerWall) {
+  const scale = thickness[row] / Math.sqrt(dr * dr + dy * dy)
+  const radius = r + scale * (dy * section.inward + dr * section.forward)
+  const height = y + scale * (-dr * section.inward + dy * section.forward)
+  return out.set(radius * direction.x, height, radius * direction.z)
+}
+
+const point = new Vector3()
+
 // Offset along the section normal, keeping scallops in their own angular
 // sectors. The final shading normals come from the complete stitched mesh.
 export function updateShell(p: BufferAttribute, directions: { x: number, z: number }[]) {
@@ -52,17 +66,14 @@ export function updateShell(p: BufferAttribute, directions: { x: number, z: numb
       const next = row === rows ? i : i + columns
       const dr = (p.getX(next) - p.getX(prev)) * x + (p.getZ(next) - p.getZ(prev)) * z
       const dy = p.getY(next) - p.getY(prev)
-      const scale = thickness[row] / Math.sqrt(dr * dr + dy * dy)
       const r = p.getX(i) * x + p.getZ(i) * z
       const y = p.getY(i)
-      const inner = r + dy * scale
-      p.setXYZ(surfaceSize + i, inner * x, y - dr * scale, inner * z)
+      shellOffset(row, directions[col], r, y, dr, dy, point, innerWall)
+      p.setXYZ(surfaceSize + i, point.x, point.y, point.z)
       if (row === rows) {
         for (let k = 0; k < lip.length; k++) {
-          const { inward, forward } = lip[k]
-          const radius = r + scale * (dy * inward + dr * forward)
-          const height = y + scale * (-dr * inward + dy * forward)
-          p.setXYZ(2 * surfaceSize + k * columns + col, radius * x, height, radius * z)
+          shellOffset(row, directions[col], r, y, dr, dy, point, lip[k])
+          p.setXYZ(2 * surfaceSize + k * columns + col, point.x, point.y, point.z)
         }
       }
     }

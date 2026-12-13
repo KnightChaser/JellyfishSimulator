@@ -1,6 +1,7 @@
 import { pulsePeriod } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
+import { rows } from '../src/jellyfish/bellShell'
 import { Bell } from '../src/jellyfish/Bell'
 import { OralArms } from '../src/jellyfish/OralArms'
 
@@ -11,15 +12,21 @@ it('keeps arm roots on the moving crown and preserves smooth, tapered sections',
   const buffers = group.arms.map(arm => arm.geometry.attributes.position)
   const initial = buffers.map(p => p.array.slice())
   const left = new Vector3(), direction = new Vector3(), previous = new Vector3()
-  for (let step = 0; step <= 16; step++) {
-    const t = pulsePeriod * step / 16
+  for (let step = 0; step <= 48; step++) {
+    const t = pulsePeriod * step / 48
     bell.update(t)
     group.update(t)
     for (const [i, arm] of group.arms.entries()) {
       const { position, normal } = arm.geometry.attributes
       expect(position).toBe(buffers[i])
       expect(normal.array.every(Number.isFinite)).toBe(true)
-      const anchor = new Vector3().fromBufferAttribute(bell.geometry.attributes.position, 1 + 4 * 96 + 6 + i * 24)
+      const angle = Math.PI / 8 + i * Math.PI / 2
+      const anchor = bell.innerSurfacePosition(5 / rows, angle)
+      const inward = anchor.clone().sub(bell.outerSurfacePosition(5 / rows, angle))
+      for (let j = 0; j < 48; j++) {
+        const offset = left.fromBufferAttribute(position, j).sub(anchor)
+        if (offset.dot(inward) <= 0) throw new Error('Arm root points into tissue')
+      }
       expect(left.fromBufferAttribute(position, position.count - 2).distanceTo(anchor)).toBeLessThan(1e-6)
       const front = new Vector3(), back = new Vector3()
       let minimumRatio = Infinity

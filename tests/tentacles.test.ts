@@ -1,10 +1,11 @@
 import { pulsePeriod } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
-import { marginPosition } from '../src/jellyfish/Bell'
+import { Bell } from '../src/jellyfish/Bell'
 import { Tentacles } from '../src/jellyfish/Tentacles'
 
 it('reproduces tapered strands and keeps all 32 roots attached through the pulse', () => {
+  const bell = new Bell()
   const mesh = new Tentacles()
   const g = mesh.geometry
   const { position, normal } = g.attributes
@@ -17,8 +18,9 @@ it('reproduces tapered strands and keeps all 32 roots attached through the pulse
     for (let i = 0; i < 8; i++) sum.add(point.fromBufferAttribute(position, start + i))
     return sum.divideScalar(8)
   }
-  for (let step = 0; step <= 12; step++) {
-    const time = pulsePeriod * step / 12
+  for (let step = 0; step <= 48; step++) {
+    const time = pulsePeriod * step / 48
+    bell.update(time)
     mesh.update(time)
     expect(g.index).toBe(index)
     expect(g.attributes.position).toBe(position)
@@ -29,7 +31,7 @@ it('reproduces tapered strands and keeps all 32 roots attached through the pulse
       const start = i * 65 * 8
       const tip = start + 64 * 8
       const root = center(start)
-      expect(root.distanceTo(marginPosition(i * Math.PI / 16, time))).toBeLessThan(1e-6)
+      expect(root.distanceTo(bell.rimAttachmentPosition(i * Math.PI / 16))).toBeLessThan(1e-6)
       const rootRadius = point.fromBufferAttribute(position, start).distanceTo(root)
       const end = center(tip)
       expect(point.fromBufferAttribute(position, tip).distanceTo(end)).toBeLessThan(rootRadius)

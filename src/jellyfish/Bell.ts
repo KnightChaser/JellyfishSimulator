@@ -1,4 +1,4 @@
-import { closeShell, columns, rows, surfacePoint, surfaceSize, updateShell, vertexCount } from './bellShell'
+import { closeShell, columns, lipCenter, rows, shellOffset, surfacePoint, surfaceSize, updateShell, vertexCount } from './bellShell'
 import { evaluate, referenceRing } from './bellProfile'
 import { bellMaterial } from '../materials/tissue'
 import { contraction } from '../animation/pulse'
@@ -34,6 +34,17 @@ function sample(row: number, column: number, pulse: number, out: Vector3, should
   return out.set(radial * x, y, radial * z)
 }
 
+// Reconstruct the same section tangent at any pulse, including past poses.
+const before = new Vector3(), after = new Vector3()
+function attachment(row: number, col: number, pulse: number, shoulder: number, out: Vector3) {
+  const { x, z } = directions[col]
+  sample(row - 1, col, pulse, out, shoulder)
+  sample(row - 2, col, pulse, before, shoulder)
+  const next = row === rows ? out : sample(row, col, pulse, after, shoulder)
+  const dr = (next.x - before.x) * x + (next.z - before.z) * z
+  return shellOffset(row, directions[col], out.x * x + out.z * z, out.y, dr, next.y - before.y, out)
+}
+
 // Interpolate along the actual polygon edge so attachments stay on the mesh.
 const nextPoint = new Vector3()
 export function marginPosition(angle: number, seconds: number, out = new Vector3()) {
@@ -43,8 +54,8 @@ export function marginPosition(angle: number, seconds: number, out = new Vector3
 export function sampleMargin(angle: number, pulse: number, shoulder: number, out: Vector3) {
   const index = ((angle % tau + tau) % tau) / tau * columns
   const i = Math.floor(index)
-  sample(rows - 1, i, pulse, out, shoulder)
-  return out.lerp(sample(rows - 1, (i + 1) % columns, pulse, nextPoint, shoulder), index - i)
+  attachment(rows, i, pulse, shoulder, out)
+  return out.lerp(attachment(rows, (i + 1) % columns, pulse, shoulder, nextPoint), index - i)
 }
 
 export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
@@ -91,7 +102,11 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
   }
 
   rimAttachmentPosition(angle: number, out = new Vector3()) {
-    return this.outerSurfacePosition(1, angle, out)
+    const column = ((angle % tau + tau) % tau) / tau * columns
+    const i = Math.floor(column)
+    out.fromBufferAttribute(this.positions, lipCenter + i)
+    nextPoint.fromBufferAttribute(this.positions, lipCenter + (i + 1) % columns)
+    return out.lerp(nextPoint, column - i)
   }
 
   update(seconds: number) {
@@ -116,5 +131,5 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
 
 // Sample four vertices on the fifth ring, just inside the crown.
 export function oralArmRoot(index: number, seconds: number, out: Vector3) {
-  return sample(4, 6 + index * columns / 4, contraction(seconds), out, contraction(seconds, true))
+  return attachment(5, columns / 16 + index * columns / 4, contraction(seconds), contraction(seconds, true), out)
 }
