@@ -23,6 +23,14 @@ export class Jellyfish extends Group {
     this.update(0)
   }
 
+  dispose() {
+    const meshes = [this.bell, this.tentacles, ...this.oralArms.arms]
+    for (const mesh of meshes) mesh.geometry.dispose()
+    // The four ribbons share one material.
+    for (const material of new Set(meshes.map(mesh => mesh.material))) material.dispose()
+    this.removeFromParent()
+  }
+
   // Absolute seconds keep every component in sync even after dropped frames.
   update(time: number) {
     this.uniforms.uPulse.value = contraction(time)

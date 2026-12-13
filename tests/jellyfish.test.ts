@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest'
+import { Scene } from 'three'
+import { expect, it, vi } from 'vitest'
 import { contraction, pulsePeriod } from '../src/animation/pulse'
 import { Jellyfish } from '../src/jellyfish/Jellyfish'
 
@@ -45,4 +46,41 @@ it('cycles smoothly through full contraction and relaxation', () => {
   expect(contraction(pulsePeriod / 2)).toBe(1)
   expect(contraction(pulsePeriod)).toBe(0)
   expect(contraction(-0.01)).toBeCloseTo(contraction(pulsePeriod - 0.01), 10)
+})
+
+it('reproduces all six indexed meshes from a fresh model at the same time', () => {
+  const first = new Jellyfish()
+  const second = new Jellyfish()
+  first.update(1.8)
+  second.update(1.8)
+  const reference = meshes(first)
+  meshes(second).forEach(({ geometry }, i) => {
+    const { position, normal } = geometry.attributes
+    const index = geometry.index!
+    expect(index.count % 3).toBe(0)
+    expect(index.count).toBeGreaterThan(0)
+    expect(index.array.every(v => Number.isInteger(v) && v >= 0 && v < position.count)).toBe(true)
+    expect(normal.count).toBe(position.count)
+    const other = reference[i].geometry
+    expect(position.count).toBe(other.attributes.position.count)
+    expect(position.array.every((v, j) => Number.isFinite(v) && v === other.attributes.position.array[j])).toBe(true)
+    expect(index.count).toBe(other.index!.count)
+    expect(index.array.every((v, j) => v === other.index!.array[j])).toBe(true)
+  })
+})
+
+it('detaches the group and releases each mesh buffer and shared material once', () => {
+  const model = new Jellyfish()
+  const scene = new Scene()
+  scene.add(model)
+  const resources = new Set(meshes(model).flatMap(mesh => [mesh.geometry, mesh.material]))
+  expect(resources.size).toBe(9)
+  const listeners = Array.from(resources, resource => {
+    const onDispose = vi.fn()
+    resource.addEventListener('dispose', onDispose)
+    return onDispose
+  })
+  model.dispose()
+  expect(model.parent).toBeNull()
+  for (const listener of listeners) expect(listener).toHaveBeenCalledTimes(1)
 })

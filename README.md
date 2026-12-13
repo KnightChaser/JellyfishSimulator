@@ -1,15 +1,99 @@
 # JellyfishSimulator
 
-A procedural Three.js jellyfish project. The pulsing bell transmits light from the folded oral arms and trailing tentacles. Drag to orbit and scroll to zoom.
+One animated jellyfish, generated entirely in TypeScript and GLSL with Three.js.
+Drag to orbit and scroll to zoom. The scene generates its meshes, tissue patterns
+and reflection environment at runtime. It requires no downloaded art assets.
 
-## Local development
+![Front view of the jellyfish](references/task-09/front.png)
 
-Tested with Node.js 22.16 and npm 10. Run `npm ci` after cloning, then
-`npm run dev` and open http://127.0.0.1:18765/ (or the URL printed by Vite).
+## Run locally
 
-- `npm run typecheck` checks strict TypeScript.
-- `npm test` runs Vitest.
-- `npm run build` checks types and builds the static site in dist/.
+Use a desktop browser with WebGL 2. Tested with Node.js 22.16 and npm 10.
+From the repository root run the following commands.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:18765/ or the address printed by Vite.
+Append `?pbr` to compare the built-in materials with the custom tissue shaders.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run typecheck` | Check strict TypeScript |
+| `npm test` | Run geometry, animation, material, resize and disposal tests |
+| `npm run build` | Type-check and build the static site in `dist/` |
+| `npm run test:browser` | Check rendering, animation, resource counts, camera, resize and teardown |
+| `npm run benchmark` | Run the browser checks with a five-minute performance sample |
+
+The browser commands use Playwright Core with an installed Microsoft Edge.
+Set `BROWSER_CHANNEL=chrome` to use installed Chrome. They build a separate
+instrumented bundle under `node_modules/.cache/` and serve it on localhost.
+The normal production build contains no measurement hooks.
+
+## How the model works
+
+`src/main.ts` creates the WebGL renderer, perspective camera and OrbitControls.
+Each frame passes absolute seconds to `Jellyfish.update` and renders the scene
+through the composer. The group combines six meshes and three materials.
+
+- **Bell.** A single apex and 48 rings of 96 vertices form an indexed dome.
+  The shared seam and disk UVs keep the surface continuous. Sixteen scallops
+  follow the rim as the lower rings contract on a 3.6-second cycle.
+- **Tentacles.** One indexed mesh contains 32 seeded curves, each swept into
+  a tapered tube with 64 segments and eight sides. Rim displacement is linear
+  in contraction, so each strand caches its relaxed and contracted endpoints.
+  The 32 strands reuse 65 delayed pulse samples, with zero lag at their roots.
+- **Oral arms.** Four 80 × 8 ribbon grids follow points under the crown.
+  Varying the cross-section angle, width and edge displacement creates twists
+  and folds. Contraction travels from the roots toward the tips.
+
+A delayed lift and slow yaw move the group as a unit. The motion is procedural
+and does not simulate fluid forces. Index buffers, UVs and bounds stay fixed.
+Positions and normals update in place. The tubes use analytic radial normals.
+The bell and ribbons recompute normals from their deformed surfaces.
+
+`src/scene/` sets up lighting and post-processing. `src/materials/` and
+`src/shaders/` define the material parameters and GLSL extensions.
+On hot reload or non-cached page exit, the app stops animation, removes
+listeners and releases controls, mesh resources, environment, passes,
+render targets and renderer. Cached pages retain their scene for restoration.
+
+## Performance and final validation
+
+[Full-resolution capture after five minutes](references/task-10/validated.png)
+
+On 2026-12-13 an instrumented production build ran in headless Edge
+159.0.4402.55 on Windows with an Intel Core i9-12900H and an NVIDIA GeForce
+RTX 3080 Laptop GPU (ANGLE D3D11). The browser requested the high-performance
+GPU. The WebGL drawing buffer was 1920 × 1080 at DPR 1 with 4× MSAA.
+
+| Measurement | Result |
+| --- | --- |
+| Sample duration after warm-up | 300.155 s |
+| Animation callbacks | 56,438 |
+| Average callback rate | 188.0 FPS |
+| Frame interval, median / 95th / 99th percentile | 4.2 / 8.4 / 8.5 ms |
+| Longest interval | 29.3 ms |
+| Draw calls / submitted triangles per frame, all passes | 26 / 94,030 |
+| Geometries / textures / programs | 7 / 15 / 13 at all 11 samples |
+| Sampled JS heap | 6.4–22.3 MiB, ending at 12.0 MiB |
+
+The rate uses animation timestamps around completed render calls. It measures
+browser scheduling and submission, not physical display refresh or GPU time.
+DevTools sampled JS heap and Three.js counters about every 30 seconds.
+Heap usage fluctuated without sustained growth. GPU memory in bytes was
+not measured. Other adapters, power modes and pixel ratios can change results.
+
+WebGL initialized and shaders compiled without reported errors. The model
+continued moving throughout the run. Drag and wheel input changed the camera,
+and both render surfaces resized to 540 × 800. A follow-up smoke test verified
+canvas removal and explicit WebGL context release on permanent teardown where
+supported. This frees internal targets even if Three.js retains a texture count.
+
+Vite warns about the single 537 kB minified JavaScript bundle (135 kB gzip).
+The depth and multisampling limitations are described under Task 08 below.
 
 ## [Development checklist](SPECIFICATION.md)
 
@@ -22,7 +106,7 @@ Tested with Node.js 22.16 and npm 10. Run `npm ci` after cloning, then
 - [x] 07 Custom biological tissue shader
 - [x] 08 Transparency and rendering correctness
 - [x] 09 Post-processing and visual refinement
-- [ ] 10 Performance and final validation
+- [x] 10 Performance and final validation
 
 Tasks 03 and 04 both depend on 02. Complete both before 05, then proceed in order.
 

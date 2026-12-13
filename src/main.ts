@@ -10,7 +10,7 @@ const scene = new THREE.Scene()
 // Linear input calibrated for a #050818 background after ACES at exposure 1.05.
 scene.background = new THREE.Color(0.007217, 0.009489, 0.023652)
 
-const renderer = new THREE.WebGLRenderer()
+const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance' })
 document.body.append(renderer.domElement)
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100)
@@ -39,13 +39,26 @@ renderer.setAnimationLoop((time) => {
   composer.render()
 })
 
-if (import.meta.hot) import.meta.hot.dispose(() => {
+function onPageHide(event: PageTransitionEvent) {
+  if (!event.persisted) dispose()
+}
+
+function dispose() {
+  window.removeEventListener('pagehide', onPageHide)
   renderer.setAnimationLoop(null)
   window.removeEventListener('resize', fitViewport)
   controls.dispose()
+  jellyfish.dispose()
+  scene.environment = null
   for (const pass of composer.passes) pass.dispose()
   composer.dispose()
   environment.dispose()
+  // The canvas is retired permanently. Release internal transmission targets too.
+  const canReleaseContext = renderer.extensions.has('WEBGL_lose_context')
   renderer.dispose()
+  if (canReleaseContext) renderer.forceContextLoss()
   renderer.domElement.remove()
-})
+}
+
+window.addEventListener('pagehide', onPageHide)
+if (import.meta.hot) import.meta.hot.dispose(dispose)

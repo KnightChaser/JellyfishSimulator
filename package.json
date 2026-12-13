@@ -7,13 +7,16 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "npm run typecheck && vite build"
+    "build": "npm run typecheck && vite build",
+    "test:browser": "node scripts/validate.mjs",
+    "benchmark": "node scripts/validate.mjs --extended"
   },
   "dependencies": {
     "three": "0.180.0"
   },
   "devDependencies": {
     "@types/three": "^0.180.0",
+    "playwright-core": "1.56.1",
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
     "vitest": "^4.0.18"
