@@ -1,3 +1,4 @@
+import { OralArms } from './jellyfish/OralArms'
 import { Tentacles } from './jellyfish/Tentacles'
 import { Bell } from './jellyfish/Bell'
 import * as THREE from 'three'
@@ -26,7 +27,8 @@ light.position.set(-3, 4, 3)
 scene.add(light, new THREE.HemisphereLight(0xe6dcff, 0x7352e8, 1.2))
 const bell = new Bell()
 const tentacles = new Tentacles()
-scene.add(bell, tentacles)
+const oralArms = new OralArms()
+scene.add(bell, tentacles, oralArms)
 
 function fitViewport() {
   resize(camera, renderer, window.innerWidth, window.innerHeight, window.devicePixelRatio)
@@ -38,5 +40,6 @@ renderer.setAnimationLoop((time) => {
   const seconds = time / 1000
   bell.update(seconds)
   tentacles.update(seconds)
+  oralArms.update(seconds)
   renderer.render(scene, camera)
 })

@@ -102,3 +102,8 @@ export class Bell extends Mesh<BufferGeometry, MeshPhongMaterial> {
     this.geometry.computeVertexNormals()
   }
 }
+
+// Sample four vertices on the fifth ring, just inside the crown.
+export function oralArmRoot(index: number, seconds: number, out: Vector3) {
+  return sample(4, 6 + index * columns / 4, contraction(seconds), out)
+}
