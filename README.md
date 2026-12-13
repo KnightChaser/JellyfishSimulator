@@ -21,7 +21,7 @@ Tested with Node.js 22.16 and npm 10. Run `npm ci` after cloning, then
 - [x] 06 PBR material and lighting baseline
 - [x] 07 Custom biological tissue shader
 - [x] 08 Transparency and rendering correctness
-- [ ] 09 Post-processing and visual refinement
+- [x] 09 Post-processing and visual refinement
 - [ ] 10 Performance and final validation
 
 Tasks 03 and 04 both depend on 02. Complete both before 05, then proceed in order.
@@ -64,7 +64,7 @@ forcing a fixed draw order. Tip colors fade independently of coverage.
 
 Coverage approximates translucency. Overlapping folds do not accumulate absorption,
 and thin tips may look stippled. Without MSAA, strands and ribbons can look opaque.
-Keep multisampling on the scene target when adding post-processing.
+The post-processing scene target retains multisampling where available.
 
 Edge at 480 × 560 with 4× MSAA rendered 121 frames over one 360-degree orbit and
 one 3.6-second simulated pulse. The largest frame-to-frame change in pixels with
@@ -73,3 +73,15 @@ blue above 40/255 was 2.56%. This checks for gross disappearance. Inspect the
 [rear](references/task-08/rear.png), [release](references/task-08/release.png),
 [above](references/task-08/above.png) and [below](references/task-08/below.png)
 views for local overlap and shading.
+
+## Task 09 post-processing
+
+[Front](references/task-09/front.png) · [Side](references/task-09/side.png) ·
+[Rear](references/task-09/rear.png) · [Above](references/task-09/above.png) ·
+[Below](references/task-09/below.png) · [Narrow screen](references/task-09/narrow.png)
+
+RenderPass draws into a half-float target with up to four samples. UnrealBloomPass
+uses strength 0.31, radius 0.43 and threshold 0.38 to soften highlights while
+retaining fine strands. OutputPass applies ACES filmic tone mapping at exposure
+1.05 and converts to sRGB. The linear background is calibrated to display as
+#050818 away from bloom. Resize uses physical pixels with a pixel ratio cap of 2.
