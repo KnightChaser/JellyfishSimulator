@@ -9,10 +9,10 @@ export function tissueUniforms() {
     uPulse: { value: 0 }, // normalized contraction, updated in place
     uNoiseScale: { value: 5.5 }, // lattice cells per UV unit
     uNoiseStrength: { value: 0.13 }, // roughness and fine color variation
-    uRadialStrength: { value: 0.18 }, // canal radiance
+    uRadialStrength: { value: 0.12 }, // canal radiance
     uFresnelPower: { value: 2.7 }, // grazing-angle falloff
-    uRimStrength: { value: 0.34 },
-    uScatter: { value: 0.055 }, // directional backlight gain
+    uRimStrength: { value: 0.18 },
+    uScatter: { value: 0.045 }, // directional backlight gain
     uEdgeStrength: { value: 0.36 }, // ribbon fringe radiance
     uLavender: { value: new Color(0xd7aeff) },
     uBlue: { value: new Color(0x518aff) },
@@ -22,13 +22,17 @@ export function tissueUniforms() {
 export function extendTissue(
   material: MeshStandardMaterial, variant: 'bell' | 'arm', uniforms: ReturnType<typeof tissueUniforms>,
 ) {
-  material.customProgramCacheKey = () => 'tissue-v1-' + variant
+  material.customProgramCacheKey = () => 'tissue-v2-' + variant
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms)
-    shader.vertexShader = 'varying vec2 vTissueUv;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nvTissueUv = uv;',
+    const bell = variant === 'bell'
+    const attributes = bell ? 'attribute float region; varying vec2 vBoundary;\n' : ''
+    // Decode at vertices so the outer-to-rim transition never crosses the inner ID.
+    const boundary = bell ? 'vBoundary = vec2(region == 1.0, region == 2.0);' : ''
+    shader.vertexShader = attributes + 'varying vec2 vTissueUv;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nvTissueUv = uv;' + boundary,
     )
-    const define = variant === 'bell' ? '#define TISSUE_BELL\n' : ''
+    const define = bell ? '#define TISSUE_BELL\n' : ''
     shader.fragmentShader = define + declarations + '\n' + shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + surface)
       .replace('#include <opaque_fragment>', light + '\n#include <opaque_fragment>')

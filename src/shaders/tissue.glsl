@@ -1,3 +1,6 @@
+#ifdef TISSUE_BELL
+  varying vec2 vBoundary;
+#endif
 varying vec2 vTissueUv;
 uniform float uPulse;
 uniform float uNoiseScale;

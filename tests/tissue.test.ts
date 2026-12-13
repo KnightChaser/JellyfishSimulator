@@ -13,6 +13,7 @@ it('extends both Three shaders while keeping the original output stage and live 
     const shader = { ...source, uniforms: {} } as Parameters<typeof bell.onBeforeCompile>[0]
     material.onBeforeCompile(shader, {} as WebGLRenderer)
     expect(shader.vertexShader).toContain('vTissueUv = uv')
+    expect(shader.vertexShader.includes('attribute float region')).toBe(material === bell)
     expect(shader.fragmentShader).toContain('float density =')
     expect(shader.fragmentShader).toContain('vec3 tissueN =')
     expect(shader.fragmentShader.match(/#include <colorspace_fragment>/g)).toHaveLength(1)

@@ -9,7 +9,7 @@ const lip = [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4].map(angle => ({
 }))
 export const vertexCount = 2 * surfaceSize + lip.length * columns
 const rim = surfaceSize - columns
-const thickness = Array.from({ length: rows + 1 }, (_, i) => {
+export const thickness: readonly number[] = Array.from({ length: rows + 1 }, (_, i) => {
   const { h } = referenceRing(i / rows)
   return 0.035 + 0.155 * (1 - h * h) ** 2
 })

@@ -26,6 +26,7 @@ export class Jellyfish extends Group {
   dispose() {
     const meshes = [this.bell, this.tentacles, ...this.oralArms.arms]
     for (const mesh of meshes) mesh.geometry.dispose()
+    this.bell.material.thicknessMap?.dispose()
     // The four arms share one material.
     for (const material of new Set(meshes.map(mesh => mesh.material))) material.dispose()
     this.removeFromParent()

@@ -1,5 +1,5 @@
-import { DoubleSide, FrontSide } from 'three'
-import { expect, it } from 'vitest'
+import { NoColorSpace, FrontSide } from 'three'
+import { expect, it, vi } from 'vitest'
 import { Jellyfish } from '../src/jellyfish/Jellyfish'
 
 it('uses physical transmission only on the bell and fades every strand', () => {
@@ -27,7 +27,7 @@ it('uses physical transmission only on the bell and fades every strand', () => {
 
 it.each([true, false])('keeps overlapping tissue depth-tested with shaders enabled = %s', enabled => {
   const { bell, tentacles, oralArms } = new Jellyfish(enabled)
-  expect(bell.material.side).toBe(DoubleSide)
+  expect(bell.material.side).toBe(FrontSide)
   expect(bell.material.thickness).toBeGreaterThan(0)
   expect(tentacles.material.side).toBe(FrontSide)
   for (const arm of oralArms.arms) expect(arm.material.side).toBe(FrontSide)
@@ -37,4 +37,24 @@ it.each([true, false])('keeps overlapping tissue depth-tested with shaders enabl
     expect(mesh.material.transparent).toBe(false)
     expect(mesh.renderOrder).toBe(0)
   }
+})
+
+it.each([true, false])('keeps one graded optical map until teardown, tissue = %s', enabled => {
+  const model = new Jellyfish(enabled)
+  const map = model.bell.material.thicknessMap!
+  expect(map.colorSpace).toBe(NoColorSpace)
+  const { data, width } = map.image
+  const green = (x: number) => data[4 * (width * width / 2 + x) + 1]
+  expect(green(width / 2)).toBe(255)
+  expect(green(width / 2)).toBeGreaterThan(green(width / 8))
+  expect(green(width / 8)).toBeGreaterThan(green(0))
+  expect(green(0)).toBeGreaterThan(0)
+  const dispose = vi.fn()
+  map.addEventListener('dispose', dispose)
+  const version = map.version
+  model.update(1.84)
+  expect(model.bell.material.thicknessMap).toBe(map)
+  expect(map.version).toBe(version)
+  model.dispose()
+  expect(dispose).toHaveBeenCalledTimes(1)
 })

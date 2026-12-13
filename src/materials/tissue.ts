@@ -1,17 +1,38 @@
 import {
-  BufferAttribute, Color, DoubleSide, FrontSide, MeshPhongMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  BufferAttribute, Color, DataTexture, LinearFilter, NoColorSpace, FrontSide, MeshPhongMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
 } from 'three'
+import { rows, thickness } from '../jellyfish/bellShell'
+
+// Three samples the green channel in material UV space. Interpolate the
+// fixed reference rings so the optical path stays with the moving tissue.
+function bellThicknessMap() {
+  const size = 128
+  const data = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = Math.min(1, Math.hypot(2 * x + 1 - size, 2 * y + 1 - size) / size)
+      const ring = u * rows
+      const i = Math.min(rows - 1, Math.floor(ring))
+      const width = thickness[i] + (ring - i) * (thickness[i + 1] - thickness[i])
+      data[4 * (y * size + x) + 1] = Math.round(255 * width / thickness[0])
+    }
+  }
+  const map = new DataTexture(data, size, size)
+  map.colorSpace = NoColorSpace
+  map.minFilter = map.magFilter = LinearFilter
+  map.needsUpdate = true
+  return map
+}
 
 export function bellMaterial() {
-  // One double-sided shell with effective optical thickness, no coincident inner mesh.
   return new MeshPhysicalMaterial({
-    color: 0xb080ff, metalness: 0, roughness: 0.31,
-    transmission: 0.81, thickness: 0.12, ior: 1.34,
+    color: 0xb080ff, metalness: 0, roughness: 0.35,
+    transmission: 0.78, thickness: thickness[0], thicknessMap: bellThicknessMap(), ior: 1.34,
     attenuationColor: 0x9060ff, attenuationDistance: 1.5,
-    iridescence: 0.25, iridescenceIOR: 1.3,
-    emissive: 0x6020b0, emissiveIntensity: 0.2,
-    clearcoat: 0.16, clearcoatRoughness: 0.28,
-    opacity: 1, transparent: false, side: DoubleSide, depthTest: true, depthWrite: true,
+    iridescence: 0.15, iridescenceIOR: 1.3,
+    emissive: 0x6020b0, emissiveIntensity: 0.14,
+    clearcoat: 0.08, clearcoatRoughness: 0.28,
+    opacity: 1, transparent: false, side: FrontSide, depthTest: true, depthWrite: true,
   })
 }
 
