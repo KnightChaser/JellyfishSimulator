@@ -37,12 +37,19 @@ try {
   })
   const session = await page.context().newCDPSession(page)
   await session.send('Performance.enable')
-  await page.goto(server.resolvedUrls.local[0])
+  const url = server.resolvedUrls.local[0]
+  await page.goto(url + '?pbr')
+  await page.waitForFunction(() => window.metrics?.frames.length > 10)
+  assert.equal(await page.evaluate(() => window.metrics.renderer.getContext().getError()), 0)
+  assert.deepEqual(errors, [])
+  console.log('PBR fallback rendered')
+  await page.goto(url)
   await page.waitForFunction(() => window.metrics?.frames.length > 10)
   console.log(browser.version(), await page.evaluate(() => {
     const gl = window.metrics.renderer.getContext()
     const debug = gl.getExtension('WEBGL_debug_renderer_info')
     return {
+      samples: window.metrics.composer.readBuffer.samples,
       gpu: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unknown',
       size: [gl.drawingBufferWidth, gl.drawingBufferHeight], dpr: devicePixelRatio,
     }

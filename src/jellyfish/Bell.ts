@@ -14,19 +14,22 @@ const directions = Array.from({ length: columns }, (_, i) => {
   const angle = tau * i / columns
   // Uneven compliance around the rim stays attached to the same vertices.
   const softness = 0.65 * Math.sin(3 * angle) + 0.35 * Math.cos(5 * angle)
-  return { x: Math.cos(angle), z: Math.sin(angle), scallop: Math.cos(lobes * angle), softness }
+  return { x: Math.cos(angle), z: Math.sin(angle), scallop: Math.cos(lobes * angle), compliance: 1.06 + 0.24 * softness }
 })
 
 const apex = referenceRing(0)
-const rings = Array.from({ length: rows }, (_, i) => referenceRing((i + 1) / rows))
+const rings = Array.from({ length: rows }, (_, i) => {
+  const ring = referenceRing((i + 1) / rows)
+  return { ...ring, lagWeight: ring.h ** 3 }
+})
 
 function sample(row: number, column: number, pulse: number, out: Vector3, shoulder = pulse) {
   const ring = rings[row]
-  const { x, z, scallop, softness } = directions[column]
+  const { x, z, scallop, compliance } = directions[column]
   const hem = ring.edge * scallop
   // Smoothly transfer the shoulder lead into a delayed, uneven hem response.
   // The frozen neutral height keeps this timing attached to the same tissue.
-  const lag = ring.h ** 3 * (1.06 + 0.24 * softness)
+  const lag = ring.lagWeight * compliance
   const local = pulse + (0.45 - lag) * (shoulder - pulse)
   const d = 2 * local - 1
   const radial = evaluate(ring.radius, d) + 0.015 * hem

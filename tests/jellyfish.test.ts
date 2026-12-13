@@ -1,4 +1,4 @@
-import { Scene } from 'three'
+import { Scene, Vector3 } from 'three'
 import { expect, it, vi } from 'vitest'
 import { deformation, flatTime, forwardDistance, pulsePeriod, restTime, trackingDistance, thrustTime } from '../src/animation/pulse'
 import { Jellyfish } from '../src/jellyfish/Jellyfish'
@@ -39,6 +39,35 @@ it('keeps geometry stable and drift bounded at samples across an hour', () => {
     })
   }
   expect(model.rotation.y).toBeGreaterThan(0)
+})
+
+it('keeps every vertex within its mesh bounds and reuses resources for a full stroke', () => {
+  const model = new Jellyfish()
+  const original = meshes(model).map(({ geometry, material }) => ({
+    geometry, material, index: geometry.index, bounds: geometry.boundingSphere!,
+  }))
+  const opticalMap = model.bell.material.thicknessMap
+  const region = model.bell.geometry.attributes.region
+  const uv = model.bell.geometry.attributes.uv
+  const point = new Vector3()
+  for (let frame = 0; frame <= 100; frame++) {
+    model.update(frame * pulsePeriod / 100)
+    expect(model.bell.material.thicknessMap).toBe(opticalMap)
+    expect(model.bell.geometry.attributes.region).toBe(region)
+    expect(model.bell.geometry.attributes.uv).toBe(uv)
+    meshes(model).forEach(({ geometry, material }, i) => {
+      expect(geometry).toBe(original[i].geometry)
+      expect(material).toBe(original[i].material)
+      expect(geometry.index).toBe(original[i].index)
+      expect(geometry.boundingSphere).toBe(original[i].bounds)
+      const p = geometry.attributes.position
+      for (let j = 0; j < p.count; j++) {
+        if (!original[i].bounds.containsPoint(point.fromBufferAttribute(p, j))) {
+          throw new Error(`Mesh ${i} vertex ${j} escaped its bounds at frame ${frame}`)
+        }
+      }
+    })
+  }
 })
 
 it('executes one smooth stroke and a monotone recovery over three cycles', () => {

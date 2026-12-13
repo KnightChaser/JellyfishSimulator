@@ -4,7 +4,7 @@ One animated jellyfish, generated entirely in TypeScript and GLSL with Three.js.
 Drag to orbit and scroll to zoom. The scene generates its meshes, tissue patterns
 and reflection environment at runtime. It requires no downloaded art assets.
 
-![Front view of the jellyfish](references/task-09/front.png)
+![Jellyfish during glide](references/v0.2.0/glide.png)
 
 ## Run locally
 
@@ -24,7 +24,7 @@ Append `?pbr` to compare the built-in materials with the custom tissue shaders.
 | `npm run typecheck` | Check strict TypeScript |
 | `npm test` | Run geometry, animation, material, resize and disposal tests |
 | `npm run build` | Type-check and build the static site in `dist/` |
-| `npm run test:browser` | Check rendering, animation, resource counts, camera, resize and teardown |
+| `npm run test:browser` | Render both shader modes and check animation, resources, camera, resize and teardown |
 | `npm run benchmark` | Run the browser checks with a five-minute performance sample |
 
 The browser commands use Playwright Core with an installed Microsoft Edge.
@@ -32,29 +32,33 @@ Set `BROWSER_CHANNEL=chrome` to use installed Chrome. They build a separate
 instrumented bundle under `node_modules/.cache/` and serve it on localhost.
 The normal production build contains no measurement hooks.
 
+Run `node scripts/bell-baseline.mjs --review` to capture profiles, cross-sections,
+six camera views and three cycles of playback in `node_modules/.cache/bell-baseline/`.
+
 ## How the model works
 
 `src/main.ts` creates the WebGL renderer, perspective camera and OrbitControls.
 Each frame passes absolute seconds to `Jellyfish.update` and renders the scene
 through the composer. The group combines six meshes and three materials.
 
-- **Bell.** A single apex and 48 rings of 96 vertices form an indexed dome.
-  The shared seam and disk UVs keep the surface continuous. Sixteen scallops
-  follow the rim through a four-second stroke. The bell spreads for 1.28 seconds,
-  draws inward over 0.44 seconds, then rebounds with exponentially decreasing
-  amplitude for 1.60 seconds. It rests for 0.68 seconds before repeating.
-- **Tentacles.** One indexed mesh contains 32 seeded curves, each swept into
-  a tapered tube with 64 segments and eight sides. Rim displacement is linear
-  in contraction, so each strand caches its relaxed and contracted endpoints.
-  The 32 strands reuse 65 delayed pulse samples, with zero lag at their roots
-  and progressively weaker motion toward their tips.
-- **Oral arms.** Four closed meshes attach beneath the crown. Each arm has 81
-  oval rings of 24 vertices, a rounded core and tapered, capped ends.
-  Varying the cross-section angle, width and edge displacement creates twists
-  and folds. Contraction travels from the roots toward the tips.
+The four-second swimming cycle uses absolute time. The bell opens gradually
+for 1.28 s, tucks inward over 0.56 s, then recovers smoothly over 0.64 s.
+During the final 1.52 s it holds a rounded shape while the appendages drift.
+A separate velocity curve accelerates along local +Y on the power stroke.
+Exponential drag slows the glide and the camera tracks most of the travel.
 
-A delayed lift and slow yaw move the group as a unit. The motion is procedural
-and does not simulate fluid forces. Index buffers, UVs and bounds stay fixed.
+- **Bell.** A single indexed mesh encloses tissue around a hollow cavity. The
+  outer and inner walls each have one apex and 48 rings of 96 vertices. Three
+  intermediate rings round off the lip. The lower skirt flares on expansion
+  and relaxes at rest. Its motion depends on height in the resting bell.
+- **Tentacles.** One mesh batches 32 seeded strands with 64 segments and
+  eight sides each. Roots follow the middle of the rounded lip immediately.
+  The strands share 65 pairs of delayed and attenuated pulse samples. Each
+  sample reconstructs the corresponding lip position from the moving shell.
+- **Oral arms.** Four closed meshes share a material and attach to the inner
+  crown. Each has 81 oval rings of 24 vertices with animated twists and folds.
+
+Index buffers, UVs and bounds stay fixed.
 Positions and normals update in place. The tubes use analytic radial normals.
 The bell and arms recompute normals from their deformed surfaces.
 
@@ -64,11 +68,15 @@ On hot reload or non-cached page exit, the app stops animation, removes
 listeners and releases controls, mesh resources, environment, passes,
 render targets and renderer. Cached pages retain their scene for restoration.
 
-Physical transmission, procedural GLSL patterns and bloom give the bell its
-translucent appearance. Thin tips can look stippled, and arms may appear
+A disk-UV thickness map approximates the optical path through the tissue.
+The geometric shell tapers from 0.19 scene units at the crown to 0.035 at
+the lip. Screen-space transmission cannot resolve every overlapping surface.
+Thin tips can look stippled, and arms may appear
 opaque without multisampling.
 
 ## Documentation
 
-- [Project specification](SPECIFICATION.md)
+- [Original specification](SPECIFICATION.md)
+- [Bell enhancement](SPECIFICATION-v0.2.0.md) and [phase correction](docs/TASK-03.1.md)
+- [Tissue optics](docs/BELL-OPTICS.md) and [visual review](docs/BELL-REVIEW.md)
 - [Development progress, screenshots and benchmarks](docs/PROGRESS.md)
