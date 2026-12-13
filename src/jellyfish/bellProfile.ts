@@ -19,24 +19,27 @@ function profile(radius: number[], y: number[]) {
 }
 
 const expanded = profile(
-  [0, 0.21, 0.42, 0.61, 0.77, 0.88, 0.93, 1.05, 1.30],
+  [0, 0.21, 0.42, 0.61, 0.77, 0.89, 0.96, 1.055, 1.25],
   [0.75, 0.73, 0.67, 0.58, 0.47, 0.34, 0.20, 0.05, -0.10],
 )
 const neutral = profile(
-  [0, 0.205, 0.41, 0.59, 0.74, 0.83, 0.86, 0.92, 1.07],
+  [0, 0.205, 0.41, 0.59, 0.74, 0.845, 0.916, 0.963, 0.948],
   [0.78, 0.76, 0.70, 0.60, 0.48, 0.35, 0.21, 0.07, -0.06],
 )
 const contracted = profile(
-  [0, 0.20, 0.40, 0.57, 0.70, 0.77, 0.74, 0.71, 0.80],
+  [0, 0.20, 0.40, 0.57, 0.70, 0.77, 0.79, 0.76, 0.70],
   [0.81, 0.79, 0.73, 0.62, 0.49, 0.36, 0.22, 0.10, 0.02],
 )
 
 const peak = deformation(thrustTime)
-// Quadratic through deformation -1, 0 and peak. Both halves share the
-// same velocity through neutral, including during the rapid power stroke.
+// Separate expansion and tuck offsets. A shared harmonic-mean slope at
+// neutral keeps both quadratic segments monotone even near the shoulder,
+// where expansion is much smaller than contraction.
 function coefficients(open: number, rest: number, closed: number) {
-  const bend = ((closed - rest) / peak + open - rest) / (1 + peak)
-  return { rest, slope: rest - open + bend, bend }
+  const opening = rest - open
+  const closing = (closed - rest) / peak
+  const slope = opening * closing > 0 ? 2 * opening * closing / (opening + closing) : 0
+  return { rest, slope, flare: slope - opening, tuck: (closing - slope) / peak }
 }
 
 export function referenceRing(u: number) {
@@ -49,5 +52,5 @@ export function referenceRing(u: number) {
 }
 
 export function evaluate(c: ReturnType<typeof coefficients>, d: number) {
-  return c.rest + d * (c.slope + d * c.bend)
+  return c.rest + d * (c.slope + d * (d < 0 ? c.flare : c.tuck))
 }

@@ -1,6 +1,6 @@
 import { surfaceSize } from '../src/jellyfish/bellShell'
 import { evaluate, referenceRing } from '../src/jellyfish/bellProfile'
-import { deformation, flatTime, pulsePeriod, thrustTime } from '../src/animation/pulse'
+import { deformation, flatTime, pulsePeriod, restTime, thrustTime } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
 import { Bell, marginPosition } from '../src/jellyfish/Bell'
@@ -96,7 +96,7 @@ it('keeps each meridian continuous across the dome and skirt through a stroke', 
   expect(largestStep).toBeLessThan(0.06)
 })
 
-it('uses neutral height for material regions and turns outward below the shoulder', () => {
+it('uses neutral height for material regions and flares below the shoulder only when expanded', () => {
   const rings = Array.from({ length: 241 }, (_, i) => referenceRing(i / 240))
   const top = rings[0].y.rest
   for (const ring of rings) {
@@ -113,14 +113,18 @@ it('uses neutral height for material regions and turns outward below the shoulde
       const curvature = 2 * ab.cross(bc).z / denominator
       const h = rings[i].h
       if (h > 0.03 && h < 0.47) expect(curvature).toBeLessThan(0)
-      if (h > 0.74 && h < 0.97) expect(curvature).toBeGreaterThan(0)
+      if (h > 0.74 && h < 0.97) {
+        if (time === flatTime) expect(curvature).toBeGreaterThan(0)
+        if (time === 0) expect(curvature).toBeLessThan(0)
+      }
     }
-    expect(points[240].x).toBeGreaterThan(points[239].x)
+    if (time === flatTime) expect(points[240].x).toBeGreaterThan(points[239].x)
+    else expect(points[240].x).toBeLessThan(points[239].x)
     return points[240].x - points[210].x
   })
-  expect(flare[1]).toBeGreaterThan(flare[0])
-  expect(flare[0]).toBeGreaterThan(flare[2])
-  expect(flare[2]).toBeGreaterThan(0.04)
+  expect(flare[1] - flare[0]).toBeGreaterThan(0.15)
+  expect(flare[0]).toBeLessThan(0)
+  expect(flare[2]).toBeLessThan(flare[0])
 })
 
 it('lets different parts of the hem trail the stroke and settle without recoil', () => {
@@ -150,5 +154,26 @@ it('lets different parts of the hem trail the stroke and settle without recoil',
       }
     }
     expect(previous).toEqual(neutral)
+  }
+})
+
+it('recovers without a second flare and holds the whole neutral shell through glide', () => {
+  const bell = new Bell()
+  const p = bell.geometry.attributes.position
+  const rest = p.array.slice()
+  bell.update(thrustTime)
+  const previous = p.array.slice()
+  for (let frame = 1; frame <= 40; frame++) {
+    bell.update(thrustTime + (restTime - thrustTime) * frame / 40)
+    for (let i = 0; i < surfaceSize * 3; i++) {
+      const remaining = rest[i] - p.array[i]
+      if (Math.abs(remaining) > Math.abs(rest[i] - previous[i]) + 1e-6 ||
+          remaining * (rest[i] - previous[i]) < -1e-10) throw new Error('Overshoot during recovery')
+    }
+    previous.set(p.array)
+  }
+  for (let frame = 0; frame <= 40; frame++) {
+    bell.update(restTime + (pulsePeriod - restTime) * frame / 40)
+    expect(p.array.every((v, i) => v === rest[i])).toBe(true)
   }
 })
