@@ -1,6 +1,6 @@
 # JellyfishSimulator
 
-A procedural Three.js jellyfish project. Task 01 displays a temporary violet sphere
+A procedural Three.js jellyfish project. Task 02 displays a pulsing, opaque bell
 on a navy background. Drag to orbit and scroll to zoom.
 
 ## Local development
@@ -15,7 +15,7 @@ Tested with Node.js 22.16 and npm 10. Run `npm ci` after cloning, then
 ## [Development checklist](SPECIFICATION.md)
 
 - [x] 01 Project initialization
-- [ ] 02 Procedural bell geometry
+- [x] 02 Procedural bell geometry
 - [ ] 03 Procedural tentacles
 - [ ] 04 Procedural oral arms
 - [ ] 05 Integrated procedural animation
