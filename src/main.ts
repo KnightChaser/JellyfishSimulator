@@ -1,3 +1,4 @@
+import { Tentacles } from './jellyfish/Tentacles'
 import { Bell } from './jellyfish/Bell'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -11,9 +12,9 @@ const renderer = new THREE.WebGLRenderer({ antialias: true })
 document.body.append(renderer.domElement)
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100)
-camera.position.set(0, 0.12, 3.8)
+camera.position.set(0, -1.7, 7.6)
 const controls = new OrbitControls(camera, renderer.domElement)
-controls.target.y = 0.38
+controls.target.y = -1.6
 controls.update()
 controls.enablePan = false
 controls.minDistance = 1.5
@@ -24,7 +25,8 @@ const light = new THREE.DirectionalLight(0xfff0ff, 2.5)
 light.position.set(-3, 4, 3)
 scene.add(light, new THREE.HemisphereLight(0xe6dcff, 0x7352e8, 1.2))
 const bell = new Bell()
-scene.add(bell)
+const tentacles = new Tentacles()
+scene.add(bell, tentacles)
 
 function fitViewport() {
   resize(camera, renderer, window.innerWidth, window.innerHeight, window.devicePixelRatio)
@@ -33,6 +35,8 @@ function fitViewport() {
 window.addEventListener('resize', fitViewport)
 fitViewport()
 renderer.setAnimationLoop((time) => {
-  bell.update(time / 1000)
+  const seconds = time / 1000
+  bell.update(seconds)
+  tentacles.update(seconds)
   renderer.render(scene, camera)
 })
