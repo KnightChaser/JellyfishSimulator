@@ -1,8 +1,9 @@
 import {
-  BufferAttribute, Color, DoubleSide, MeshPhongMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  BufferAttribute, Color, DoubleSide, FrontSide, MeshPhongMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
 } from 'three'
 
 export function bellMaterial() {
+  // One double-sided shell with effective optical thickness, no coincident inner mesh.
   return new MeshPhysicalMaterial({
     color: 0xb080ff, metalness: 0, roughness: 0.31,
     transmission: 0.81, thickness: 0.12, ior: 1.34,
@@ -10,13 +11,15 @@ export function bellMaterial() {
     iridescence: 0.25, iridescenceIOR: 1.3,
     emissive: 0x6020b0, emissiveIntensity: 0.2,
     clearcoat: 0.16, clearcoatRoughness: 0.28,
-    opacity: 1, transparent: false, side: DoubleSide,
+    opacity: 1, transparent: false, side: DoubleSide, depthTest: true, depthWrite: true,
   })
 }
 
 export function tentacleMaterial() {
   return new MeshPhongMaterial({
-    vertexColors: true, transparent: true, depthWrite: false,
+    // Depth writes per covered sample keep the entire tube batch in the transmission pass.
+    vertexColors: true, side: FrontSide, transparent: false, alphaToCoverage: true,
+    depthTest: true, depthWrite: true,
     emissive: 0x6034ad, emissiveIntensity: 0.22,
     specular: 0x64528c, shininess: 22,
   })
@@ -32,8 +35,11 @@ export function strandColors(count: number, segments: number, sides: number) {
   for (let i = 0; i < count; i++) {
     color.lerpColors(blue, pink, 0.5 + 0.45 * Math.sin(i * 2.4))
     for (let j = 0; j <= segments; j++) {
-      const alpha = 0.88 - 0.52 * (j / segments) ** 2
-      for (let k = 0; k < sides; k++) colors.setXYZW(vertex++, color.r, color.g, color.b, alpha)
+      // Keep subpixel tips covered and fade their color even without MSAA.
+      const taper = (j / segments) ** 2
+      const alpha = 0.92 - 0.26 * taper
+      const gain = 0.94 - 0.58 * taper
+      for (let k = 0; k < sides; k++) colors.setXYZW(vertex++, color.r * gain, color.g * gain, color.b * gain, alpha)
     }
   }
   return colors
@@ -43,6 +49,7 @@ export function oralArmMaterial() {
   // MSAA coverage keeps the ribbons in the opaque pass sampled by bell transmission.
   return new MeshStandardMaterial({
     vertexColors: true, side: DoubleSide, alphaToCoverage: true, opacity: 0.65,
+    transparent: false, depthTest: true, depthWrite: true,
     roughness: 0.47, metalness: 0,
     emissive: 0x52198e, emissiveIntensity: 0.2,
   })
