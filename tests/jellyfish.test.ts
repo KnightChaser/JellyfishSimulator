@@ -1,6 +1,6 @@
 import { Scene } from 'three'
 import { expect, it, vi } from 'vitest'
-import { contraction, flatTime, pulsePeriod, restTime, strokeLift, thrustTime } from '../src/animation/pulse'
+import { deformation, flatTime, forwardDistance, pulsePeriod, restTime, trackingDistance, thrustTime } from '../src/animation/pulse'
 import { Jellyfish } from '../src/jellyfish/Jellyfish'
 
 function meshes(model: Jellyfish) {
@@ -29,7 +29,7 @@ it('keeps geometry stable and drift bounded at samples across an hour', () => {
   }))
   for (let i = 0; i <= 120; i++) {
     model.update(i * 30)
-    expect(Math.abs(model.position.y)).toBeLessThan(0.18)
+    expect(Math.abs(model.position.y - trackingDistance(i * 30))).toBeLessThan(0.18)
     meshes(model).forEach(({ geometry }, j) => {
       const { positions, normals } = buffers[j]
       expect(geometry).toBe(buffers[j].geometry)
@@ -41,23 +41,41 @@ it('keeps geometry stable and drift bounded at samples across an hour', () => {
   expect(model.rotation.y).toBeGreaterThan(0)
 })
 
-it('flattens slowly, drives upward, then settles into a relaxed pause', () => {
-  expect(contraction(0)).toBe(0.5)
-  expect(contraction(flatTime)).toBe(0)
-  expect(contraction(thrustTime)).toBe(1)
-  expect(thrustTime - flatTime).toBeLessThan(flatTime / 2)
-  expect(strokeLift(thrustTime)).toBeGreaterThan(strokeLift(flatTime) + 0.15)
-  const peaks = [0.26, 0.52, 0.78, 1.04].map(dt => contraction(thrustTime + dt) - 0.5)
-  peaks.forEach((value, i) => {
-    expect(Math.sign(value)).toBe(i % 2 ? 1 : -1)
-    expect(Math.abs(value)).toBeLessThan(i ? Math.abs(peaks[i - 1]) : 0.5)
-  })
-  for (let t = restTime; t <= pulsePeriod; t += 0.01) {
-    expect(contraction(t)).toBe(0.5)
-    expect(strokeLift(t)).toBe(0)
+it('executes one smooth stroke and a monotone recovery over three cycles', () => {
+  for (const shoulder of [false, true]) {
+    for (let cycle = 0; cycle < 3; cycle++) {
+      const d = (t: number) => deformation(cycle * pulsePeriod + t, shoulder)
+      expect(d(0)).toBeCloseTo(0)
+      expect(d(flatTime)).toBeCloseTo(-1)
+      expect(d(thrustTime)).toBeCloseTo(0.85)
+      for (const t of [0, flatTime, thrustTime, restTime]) {
+        expect(Math.abs(d(t + 1e-5) - d(t))).toBeLessThan(1e-8)
+        expect(Math.abs(d(t - 1e-5) - d(t))).toBeLessThan(1e-8)
+      }
+      for (const [start, end, sign] of [[0, flatTime, -1], [flatTime, thrustTime, 1], [thrustTime, restTime, -1]]) {
+        let previous = d(start)
+        for (let i = 1; i <= 60; i++) {
+          const next = d(start + (end - start) * i / 60)
+          expect(sign * (next - previous)).toBeGreaterThan(0)
+          previous = next
+        }
+      }
+      for (let t = restTime + 0.01; t < pulsePeriod; t += 0.01) expect(d(t)).toBe(0)
+    }
   }
-  for (const t of [0, flatTime, thrustTime, restTime, pulsePeriod]) {
-    expect(contraction(t - 0.0001)).toBeCloseTo(contraction(t + 0.0001), 5)
+})
+
+it('accelerates once and coasts forward until the next power stroke', () => {
+  const speed = (t: number) => (forwardDistance(t + 0.0001) - forwardDistance(t)) / 0.0001
+  for (let cycle = 0; cycle < 3; cycle++) {
+    const base = cycle * pulsePeriod
+    for (let i = 1; i < 400; i++) {
+      const t = i / 100
+      const v = speed(base + t)
+      expect(v).toBeGreaterThan(0)
+      if (t === flatTime || t === thrustTime) continue
+      expect(v > speed(base + t - 0.01)).toBe(t > flatTime && t < thrustTime)
+    }
   }
 })
 

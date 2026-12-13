@@ -13,43 +13,106 @@ const vertexCount = 1 + rows * columns
 
 const directions = Array.from({ length: columns }, (_, i) => {
   const angle = tau * i / columns
-  return { x: Math.cos(angle), z: Math.sin(angle), scallop: Math.cos(lobes * angle) }
+  // Uneven compliance around the rim stays attached to the same vertices.
+  const softness = 0.65 * Math.sin(3 * angle) + 0.35 * Math.cos(5 * angle)
+  return { x: Math.cos(angle), z: Math.sin(angle), scallop: Math.cos(lobes * angle), softness }
 })
 
-// The upper bell starts drawing in before the rim. The rim itself still
-// follows the shared pulse exactly, including the cached tentacle anchors.
-const shoulderLead = 0.065
-const crownY = (pulse: number) => 0.60 + 0.34 * pulse
+// Neutral dimensions and full-stroke displacement in local scene units.
+const profile = {
+  domeEnd: 0.45,
+  skirtStart: 0.65,
+  radius: 1.06,
+  taper: 0.085,
+  domeSqueeze: 0.16,
+  skirtSweep: 0.56,
+  crown: 0.77,
+  crownLift: 0.12,
+  margin: -0.025,
+  marginLift: 0.10,
+  curl: 0.065,
+  hemLift: 0.030,
+  hemLag: 0.68,
+  variation: 0.35,
+  shoulderDrop: 0.16,
+  foldRadius: 0.15,
+  foldLift: 0.13,
+  liftBias: 0.35,
+  scallopRadius: 0.019,
+  scallopHeight: 0.025,
+}
+
+const crownY = (pulse: number) => profile.crown + profile.crownLift * (pulse - 0.5)
+
+// Precompute a smooth crossfade with zero slope and curvature at both joins.
 const rings = Array.from({ length: rows }, (_, i) => {
   const u = (i + 1) / rows
   const a = u * Math.PI / 2
+  const t = Math.max(0, Math.min(1, (u - profile.domeEnd) / (profile.skirtStart - profile.domeEnd)))
+  const lower = t ** 3 * (10 - 15 * t + 6 * t * t)
   return {
+    // A broad shoulder with zero displacement and slope at both ends.
+    fold: 16 * u ** 2 * (1 - u) ** 2,
     u, span: Math.sin(a), rise: Math.cos(a),
-    skirt: u ** 4, edge: u ** 9,
+    flex: lower * u ** 4, upper: 1 - lower, lower, sweep: u ** 3, skirt: u ** 4, edge: u ** 9,
   }
 })
+type Ring = typeof rings[number]
+
+// Ease into the fold just above neutral, then track the stroke linearly.
+// This avoids a velocity kink on the way in and a second bulge on release.
+function foldAmount(pulse: number) {
+  const active = Math.max(0, pulse - 0.5)
+  const knee = 0.04
+  return active < knee ? active * active / (2 * knee) : active - knee / 2
+}
+
+function radialProfile(ring: Ring, pulse: number, shoulder: number) {
+  const local = ring.upper * shoulder + ring.lower * pulse
+  const neutral = profile.radius * ring.span - profile.taper * ring.skirt
+  // A small dome displacement plus a sweep concentrated in the distal rings.
+  const dome = profile.domeSqueeze * ring.span * (local - 0.5)
+  const skirt = profile.skirtSweep * ring.sweep * (pulse - 0.5)
+  return neutral - dome - skirt + ring.fold * profile.foldRadius * foldAmount(shoulder)
+}
+
+function verticalProfile(ring: Ring, pulse: number, shoulder: number) {
+  const neutral = profile.margin + (profile.crown - profile.margin) * ring.rise
+  const crown = (crownY(pulse) - profile.crown) * ring.rise
+  const shoulderShift = profile.shoulderDrop * ring.span ** 2 * ring.rise * (shoulder - 0.5)
+  const lift = profile.marginLift * ring.skirt * (pulse - 0.5)
+  // Raise the upper side of the shoulder more than the trailing skirt.
+  const fold = ring.fold * profile.foldLift * (1 - profile.liftBias * ring.u)
+  return neutral + crown - shoulderShift + lift + fold * foldAmount(shoulder)
+}
 
 function sample(row: number, column: number, pulse: number, out: Vector3, shoulder = pulse) {
-  const { span, rise, skirt, edge } = rings[row]
-  const { x, z, scallop } = directions[column]
-  // A broad, shallow saucer becomes a tall dome. The trailing skirt
-  // flares during the stroke, then tucks under the contracted shoulders.
-  const squeeze = shoulder + (pulse - shoulder) * skirt
-  const radial = span * (1.29 - 0.46 * squeeze - 0.17 * pulse * skirt)
-    + 0.019 * edge * scallop
-  const rimY = 0.17 - 0.39 * pulse
-  const y = rimY + (crownY(pulse) - rimY) * rise - 0.025 * edge * scallop
+  const ring = rings[row]
+  const { x, z, scallop, softness } = directions[column]
+  const hem = ring.edge * scallop
+  // The shoulder leads the stroke. Use that lead to delay the free edge
+  // within the same phase, with no extra motion at rest or at the extrema.
+  const compliance = 1 + profile.variation * softness
+  const lag = profile.hemLag * compliance * (shoulder - pulse)
+  const curl = ring.flex * (pulse - 0.5) * compliance
+  const radial = radialProfile(ring, pulse, shoulder) + profile.scallopRadius * hem
+    + ring.flex * profile.skirtSweep * lag - profile.curl * curl
+  const y = verticalProfile(ring, pulse, shoulder) - profile.scallopHeight * hem
+    + profile.hemLift * curl - ring.flex * profile.marginLift * lag
   return out.set(radial * x, y, radial * z)
 }
 
 // Interpolate along the actual polygon edge so attachments stay on the mesh.
 const nextPoint = new Vector3()
 export function marginPosition(angle: number, seconds: number, out = new Vector3()) {
+  return sampleMargin(angle, contraction(seconds), contraction(seconds, true), out)
+}
+
+export function sampleMargin(angle: number, pulse: number, shoulder: number, out: Vector3) {
   const index = ((angle % tau + tau) % tau) / tau * columns
   const i = Math.floor(index)
-  const pulse = contraction(seconds)
-  sample(rows - 1, i, pulse, out)
-  return out.lerp(sample(rows - 1, (i + 1) % columns, pulse, nextPoint), index - i)
+  sample(rows - 1, i, pulse, out, shoulder)
+  return out.lerp(sample(rows - 1, (i + 1) % columns, pulse, nextPoint, shoulder), index - i)
 }
 
 export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
@@ -88,7 +151,7 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
 
   update(seconds: number) {
     const pulse = contraction(seconds)
-    const shoulder = contraction(seconds + shoulderLead)
+    const shoulder = contraction(seconds, true)
     this.positions.setXYZ(0, 0, crownY(pulse), 0)
     let vertex = 1
     for (let row = 0; row < rows; row++) {
@@ -104,5 +167,5 @@ export class Bell extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
 
 // Sample four vertices on the fifth ring, just inside the crown.
 export function oralArmRoot(index: number, seconds: number, out: Vector3) {
-  return sample(4, 6 + index * columns / 4, contraction(seconds), out, contraction(seconds + shoulderLead))
+  return sample(4, 6 + index * columns / 4, contraction(seconds), out, contraction(seconds, true))
 }

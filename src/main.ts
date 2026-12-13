@@ -1,3 +1,4 @@
+import { trackingDistance } from './animation/pulse'
 import { createComposer } from './scene/postprocessing'
 import { setupLighting } from './scene/lighting'
 import { Jellyfish } from './jellyfish/Jellyfish'
@@ -26,7 +27,10 @@ const environment = setupLighting(scene, renderer)
 const composer = createComposer(renderer, scene, camera)
 
 const jellyfish = new Jellyfish(!new URLSearchParams(location.search).has('pbr'))
-scene.add(jellyfish)
+// Camera-relative coordinates preserve orbit controls and long-run precision.
+const swimmingFrame = new THREE.Group()
+swimmingFrame.add(jellyfish)
+scene.add(swimmingFrame)
 
 function fitViewport() {
   resize(camera, renderer, window.innerWidth, window.innerHeight, window.devicePixelRatio, composer)
@@ -35,7 +39,9 @@ function fitViewport() {
 window.addEventListener('resize', fitViewport)
 fitViewport()
 renderer.setAnimationLoop((time) => {
-  jellyfish.update(time / 1000)
+  const seconds = time / 1000
+  jellyfish.update(seconds)
+  swimmingFrame.position.y = -trackingDistance(seconds)
   composer.render()
 })
 

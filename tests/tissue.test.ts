@@ -21,7 +21,7 @@ it('extends both Three shaders while keeping the original output stage and live 
     model.update(flatTime)
     expect(pulse.value).toBe(0)
     model.update(thrustTime)
-    expect(pulse.value).toBe(1)
+    expect(pulse.value).toBeCloseTo(0.925)
     expect(material.version).toBe(version)
   }
 })

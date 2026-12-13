@@ -1,9 +1,9 @@
-import { contraction, flatTime, thrustTime } from '../animation/pulse'
+import { contraction } from '../animation/pulse'
 import { strandColors, tentacleMaterial } from '../materials/tissue'
 import {
   BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, MeshPhongMaterial, Sphere, Vector3,
 } from 'three'
-import { marginPosition } from './Bell'
+import { sampleMargin } from './Bell'
 
 const count = 32
 const segments = 64
@@ -20,9 +20,7 @@ function makeStrands(seed: number) {
     return seed / 2 ** 32
   }
   return Array.from({ length: count }, (_, i) => ({
-    // Margin displacement is linear in contraction, so cache both extremes.
-    spread: marginPosition(tau * i / count, flatTime),
-    contracted: marginPosition(tau * i / count, thrustTime),
+    angle: tau * i / count,
     length: 2.5 + 1.5 * random(),
     amplitude: 0.12 + 0.15 * random(),
     frequency: tau * (1.1 + 1.3 * random()),
@@ -38,7 +36,8 @@ function dynamicBuffer() {
 
 export class Tentacles extends Mesh<BufferGeometry, MeshPhongMaterial> {
   private readonly strands = makeStrands(42)
-  private readonly delays = new Float64Array(segments + 1)
+  private readonly pulses = new Float64Array(segments + 1)
+  private readonly shoulders = new Float64Array(segments + 1)
   private readonly positions = dynamicBuffer()
   private readonly normals = dynamicBuffer()
   private readonly curve = Array.from({ length: segments + 1 }, () => new Vector3())
@@ -74,14 +73,16 @@ export class Tentacles extends Mesh<BufferGeometry, MeshPhongMaterial> {
       // Water drag attenuates the rim impulse toward each free tip.
       const s = j / segments
       const lag = s * (0.36 + 0.32 * s)
-      this.delays[j] = 0.5 + (1 - 0.75 * s) * (contraction(seconds - lag) - 0.5)
+      const gain = 1 - 0.75 * s
+      this.pulses[j] = 0.5 + gain * (contraction(seconds - lag) - 0.5)
+      this.shoulders[j] = 0.5 + gain * (contraction(seconds - lag, true) - 0.5)
     }
     let vertex = 0
     for (const strand of this.strands) {
       for (let j = 0; j <= segments; j++) {
         const s = j / segments
         // Propagate the pulse down the strand with zero delay at the root.
-        const p = curve[j].lerpVectors(strand.spread, strand.contracted, this.delays[j])
+        const p = sampleMargin(strand.angle, this.pulses[j], this.shoulders[j], curve[j])
         const wave = strand.frequency * s - strand.speed * seconds + strand.phase
         const amplitude = strand.amplitude * s
         p.x += amplitude * Math.sin(wave)
