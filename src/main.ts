@@ -1,6 +1,4 @@
-import { OralArms } from './jellyfish/OralArms'
-import { Tentacles } from './jellyfish/Tentacles'
-import { Bell } from './jellyfish/Bell'
+import { Jellyfish } from './jellyfish/Jellyfish'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { resize } from './resize'
@@ -25,10 +23,8 @@ controls.maxDistance = 15
 const light = new THREE.DirectionalLight(0xfff0ff, 2.5)
 light.position.set(-3, 4, 3)
 scene.add(light, new THREE.HemisphereLight(0xe6dcff, 0x7352e8, 1.2))
-const bell = new Bell()
-const tentacles = new Tentacles()
-const oralArms = new OralArms()
-scene.add(bell, tentacles, oralArms)
+const jellyfish = new Jellyfish()
+scene.add(jellyfish)
 
 function fitViewport() {
   resize(camera, renderer, window.innerWidth, window.innerHeight, window.devicePixelRatio)
@@ -37,9 +33,6 @@ function fitViewport() {
 window.addEventListener('resize', fitViewport)
 fitViewport()
 renderer.setAnimationLoop((time) => {
-  const seconds = time / 1000
-  bell.update(seconds)
-  tentacles.update(seconds)
-  oralArms.update(seconds)
+  jellyfish.update(time / 1000)
   renderer.render(scene, camera)
 })

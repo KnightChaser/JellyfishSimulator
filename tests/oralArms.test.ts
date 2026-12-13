@@ -1,6 +1,7 @@
+import { pulsePeriod } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
-import { Bell, pulsePeriod } from '../src/jellyfish/Bell'
+import { Bell } from '../src/jellyfish/Bell'
 import { OralArms } from '../src/jellyfish/OralArms'
 
 it('keeps ribbon centers on the moving crown and preserves smooth, tapered sections', () => {

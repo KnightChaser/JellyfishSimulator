@@ -1,3 +1,4 @@
+import { contraction } from '../animation/pulse'
 import {
   BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage,
   Mesh, MeshPhongMaterial, Sphere, Vector3,
@@ -9,13 +10,7 @@ const lobes = 16
 const radius = 1
 const height = 0.85
 const tau = 2 * Math.PI
-export const pulsePeriod = 3.6
 const vertexCount = 1 + rows * columns
-
-function contraction(seconds: number) {
-  const wave = 0.5 - 0.5 * Math.cos(tau * seconds / pulsePeriod)
-  return wave * wave
-}
 
 const directions = Array.from({ length: columns }, (_, i) => {
   const angle = tau * i / columns

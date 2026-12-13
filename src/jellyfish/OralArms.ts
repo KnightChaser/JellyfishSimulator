@@ -1,3 +1,4 @@
+import { contraction } from '../animation/pulse'
 import {
   BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group,
   Mesh, MeshPhongMaterial, Sphere, Vector3,
@@ -55,7 +56,9 @@ export class OralArms extends Group {
       for (let i = 0; i <= rows; i++) {
         const s = i / rows
         const wave = 11 * s - time + index * 2.4
-        const spread = 0.19 * (1 - Math.exp(-6 * s))
+        // The arms draw inward after the bell, with more lag near the tips.
+        const response = contraction(seconds - 0.2 - 1.1 * s)
+        const spread = (0.19 - 0.075 * response) * (1 - Math.exp(-6 * s))
         const x = this.root.x + spread * Math.cos(angle) + 0.17 * s * Math.sin(wave)
         const z = this.root.z + spread * Math.sin(angle) + 0.14 * s * Math.cos(wave * 1.2)
         const y = this.root.y * (1 - s) - lengths[index] * s

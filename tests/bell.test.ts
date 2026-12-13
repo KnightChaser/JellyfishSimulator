@@ -1,6 +1,7 @@
+import { pulsePeriod } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
-import { Bell, marginPosition, pulsePeriod } from '../src/jellyfish/Bell'
+import { Bell, marginPosition } from '../src/jellyfish/Bell'
 
 it('keeps the same nondegenerate indexed surface throughout the pulse', () => {
   const bell = new Bell()

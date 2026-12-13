@@ -1,6 +1,7 @@
+import { pulsePeriod } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
-import { marginPosition, pulsePeriod } from '../src/jellyfish/Bell'
+import { marginPosition } from '../src/jellyfish/Bell'
 import { Tentacles } from '../src/jellyfish/Tentacles'
 
 it('reproduces tapered strands and keeps all 32 roots attached through the pulse', () => {

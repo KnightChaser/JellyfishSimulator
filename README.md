@@ -1,7 +1,7 @@
 # JellyfishSimulator
 
-A procedural Three.js jellyfish project. Task 04 displays a pulsing bell with four twisting oral arms and 32 tapered tentacles
-on a navy background. Drag to orbit and scroll to zoom.
+A procedural Three.js jellyfish project. Task 05 coordinates the bell, four oral arms and 32 tentacles
+with a shared 3.6-second pulse, gentle lift and slow rotation. Drag to orbit and scroll to zoom.
 
 ## Local development
 
@@ -18,7 +18,7 @@ Tested with Node.js 22.16 and npm 10. Run `npm ci` after cloning, then
 - [x] 02 Procedural bell geometry
 - [x] 03 Procedural tentacles
 - [x] 04 Procedural oral arms
-- [ ] 05 Integrated procedural animation
+- [x] 05 Integrated procedural animation
 - [ ] 06 PBR material and lighting baseline
 - [ ] 07 Custom biological tissue shader
 - [ ] 08 Transparency and rendering correctness
