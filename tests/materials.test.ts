@@ -30,7 +30,7 @@ it.each([true, false])('keeps overlapping tissue depth-tested with shaders enabl
   expect(bell.material.side).toBe(DoubleSide)
   expect(bell.material.thickness).toBeGreaterThan(0)
   expect(tentacles.material.side).toBe(FrontSide)
-  for (const arm of oralArms.arms) expect(arm.material.side).toBe(DoubleSide)
+  for (const arm of oralArms.arms) expect(arm.material.side).toBe(FrontSide)
   for (const mesh of [bell, tentacles, ...oralArms.arms]) {
     expect(mesh.material.depthTest).toBe(true)
     expect(mesh.material.depthWrite).toBe(true)

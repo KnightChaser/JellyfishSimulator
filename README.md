@@ -48,14 +48,15 @@ through the composer. The group combines six meshes and three materials.
   in contraction, so each strand caches its relaxed and contracted endpoints.
   The 32 strands reuse 65 delayed pulse samples, with zero lag at their roots
   and progressively weaker motion toward their tips.
-- **Oral arms.** Four 80 × 8 ribbon grids follow points under the crown.
+- **Oral arms.** Four closed meshes attach beneath the crown. Each arm has 81
+  oval rings of 24 vertices, a rounded core and tapered, capped ends.
   Varying the cross-section angle, width and edge displacement creates twists
   and folds. Contraction travels from the roots toward the tips.
 
 A delayed lift and slow yaw move the group as a unit. The motion is procedural
 and does not simulate fluid forces. Index buffers, UVs and bounds stay fixed.
 Positions and normals update in place. The tubes use analytic radial normals.
-The bell and ribbons recompute normals from their deformed surfaces.
+The bell and arms recompute normals from their deformed surfaces.
 
 `src/scene/` sets up lighting and post-processing. `src/materials/` and
 `src/shaders/` define the material parameters and GLSL extensions.
@@ -64,7 +65,7 @@ listeners and releases controls, mesh resources, environment, passes,
 render targets and renderer. Cached pages retain their scene for restoration.
 
 Physical transmission, procedural GLSL patterns and bloom give the bell its
-translucent appearance. Thin tips can look stippled, and ribbons may appear
+translucent appearance. Thin tips can look stippled, and arms may appear
 opaque without multisampling.
 
 ## Documentation

@@ -16,7 +16,7 @@ export class Jellyfish extends Group {
     super()
     if (useTissue) {
       extendTissue(this.bell.material, 'bell', this.uniforms)
-      // All four ribbons share the same material.
+      // All four arms share the same material.
       extendTissue(this.oralArms.arms[0].material, 'arm', this.uniforms)
     }
     this.add(this.bell, this.tentacles, this.oralArms)
@@ -26,7 +26,7 @@ export class Jellyfish extends Group {
   dispose() {
     const meshes = [this.bell, this.tentacles, ...this.oralArms.arms]
     for (const mesh of meshes) mesh.geometry.dispose()
-    // The four ribbons share one material.
+    // The four arms share one material.
     for (const material of new Set(meshes.map(mesh => mesh.material))) material.dispose()
     this.removeFromParent()
   }

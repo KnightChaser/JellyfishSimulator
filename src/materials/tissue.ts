@@ -46,27 +46,25 @@ export function strandColors(count: number, segments: number, sides: number) {
 }
 
 export function oralArmMaterial() {
-  // MSAA coverage keeps the ribbons in the opaque pass sampled by bell transmission.
+  // MSAA coverage keeps the arms in the opaque pass sampled by bell transmission.
   return new MeshStandardMaterial({
-    vertexColors: true, side: DoubleSide, alphaToCoverage: true, opacity: 0.65,
+    vertexColors: true, side: FrontSide, alphaToCoverage: true, opacity: 0.74,
     transparent: false, depthTest: true, depthWrite: true,
     roughness: 0.47, metalness: 0,
     emissive: 0x52198e, emissiveIntensity: 0.2,
   })
 }
 
-export function ribbonColors(rows: number, across: number) {
-  const colors = new BufferAttribute(new Float32Array((rows + 1) * (across + 1) * 3), 3)
+export function armColors(uv: BufferAttribute) {
+  const colors = new BufferAttribute(new Float32Array(uv.count * 3), 3)
   const violet = new Color(0x9761e5)
   const blue = new Color(0x276ae5)
   const color = new Color()
-  for (let i = 0; i <= rows; i++) {
-    for (let j = 0; j <= across; j++) {
-      const v = 2 * j / across - 1
-      const accent = (0.5 + 0.5 * Math.sin(29 * i / rows + v * 2)) ** 2
-      color.lerpColors(violet, blue, accent * (0.35 + 0.65 * v * v))
-      colors.setXYZ(i * (across + 1) + j, color.r, color.g, color.b)
-    }
+  for (let i = 0; i < uv.count; i++) {
+    const v = 2 * uv.getX(i) - 1
+    const accent = (0.5 + 0.5 * Math.sin(29 * uv.getY(i) + v * 2)) ** 2
+    color.lerpColors(violet, blue, accent * (0.35 + 0.65 * v * v))
+    colors.setXYZ(i, color.r, color.g, color.b)
   }
   return colors
 }
