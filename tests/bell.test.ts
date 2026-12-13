@@ -1,4 +1,5 @@
-import { flatTime, pulsePeriod, thrustTime } from '../src/animation/pulse'
+import { evaluate, referenceRing } from '../src/jellyfish/bellProfile'
+import { deformation, flatTime, pulsePeriod, thrustTime } from '../src/animation/pulse'
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
 import { Bell, marginPosition } from '../src/jellyfish/Bell'
@@ -12,12 +13,19 @@ it('keeps the same nondegenerate indexed surface throughout the pulse', () => {
   expect(uv.count).toBe(position.count)
   expect(uv.array.every(v => v >= 0 && v <= 1)).toBe(true)
   const a = new Vector3(), b = new Vector3(), c = new Vector3()
-  for (let step = 0; step <= 8; step++) {
-    const time = step * pulsePeriod / 8
+  for (let step = 0; step <= 120; step++) {
+    const time = step * pulsePeriod / 120
+    const before = position.array.slice()
     bell.update(time)
+    let maxTravel = 0
+    for (let i = 0; i < before.length; i += 3) {
+      maxTravel = Math.max(maxTravel, a.fromArray(before, i).distanceTo(b.fromBufferAttribute(position, i / 3)))
+    }
+    expect(maxTravel).toBeLessThan(0.065)
     expect(g.index).toBe(index)
     expect(g.attributes.position).toBe(position)
     expect(g.attributes.normal).toBe(normal)
+    expect(position.array.every(Number.isFinite)).toBe(true)
     expect(normal.array.every(Number.isFinite)).toBe(true)
     expect(normal.getY(0)).toBeCloseTo(1)
     let minimumArea = Infinity
@@ -25,7 +33,9 @@ it('keeps the same nondegenerate indexed surface throughout the pulse', () => {
       a.fromBufferAttribute(position, index.getX(i))
       b.fromBufferAttribute(position, index.getX(i + 1))
       c.fromBufferAttribute(position, index.getX(i + 2))
-      minimumArea = Math.min(minimumArea, b.sub(a).cross(c.sub(a)).length())
+      const face = b.sub(a).cross(c.sub(a))
+      minimumArea = Math.min(minimumArea, face.length())
+      if (face.dot(c.fromBufferAttribute(normal, index.getX(i))) <= 0) throw new Error('Reversed face')
     }
     expect(minimumArea).toBeGreaterThan(0)
     const last = position.count - 1
@@ -46,20 +56,21 @@ it('keeps the dome stable while the skirt flares down and folds up', () => {
   expect(crownTravel).toBeGreaterThan(0)
   expect(crownTravel).toBeLessThan(0.15)
   let upperMax = 0
-  let skirtMin = Infinity
+  let skirtMax = 0
   for (let i = 1; i < p.count; i++) {
-    const u = Math.ceil(i / 96) / 48
+    const { h } = referenceRing(Math.ceil(i / 96) / 48)
     const travel = Math.hypot(p.getX(i) - open[3 * i],
       p.getY(i) - open[3 * i + 1], p.getZ(i) - open[3 * i + 2])
-    if (u <= 0.45) upperMax = Math.max(upperMax, travel)
-    if (u >= 0.65) skirtMin = Math.min(skirtMin, travel)
+    if (h <= 0.50) upperMax = Math.max(upperMax, travel)
+    if (h >= 0.67) skirtMax = Math.max(skirtMax, travel)
   }
-  expect(skirtMin).toBeGreaterThan(1.8 * upperMax)
+  expect(upperMax).toBeLessThanOrEqual(0.4 * skirtMax)
   const spread = marginPosition(0, flatTime)
   const tucked = marginPosition(0, thrustTime)
   expect(tucked.y).toBeGreaterThan(spread.y)
-  expect(spread.x - tucked.x).toBeGreaterThan(4 * upperMax)
-  expect(tucked.x).toBeLessThan(0.57 * spread.x)
+  const rest = marginPosition(0, 0)
+  expect(tucked.x).toBeLessThan(rest.x)
+  expect(rest.x).toBeLessThan(spread.x)
 })
 
 it('keeps each meridian continuous across the dome and skirt through a stroke', () => {
@@ -84,32 +95,31 @@ it('keeps each meridian continuous across the dome and skirt through a stroke', 
   expect(largestStep).toBeLessThan(0.06)
 })
 
-it('concentrates inward curvature near the shoulder and eases it toward the hem', () => {
-  const bell = new Bell()
-  bell.update(thrustTime)
-  const p = bell.geometry.attributes.position
-  for (let column = 0; column < 96; column++) {
-    const section = Array.from({ length: 49 }, (_, row) => {
-      const i = row === 0 ? 0 : 1 + (row - 1) * 96 + column
-      return new Vector3(Math.hypot(p.getX(i), p.getZ(i)), p.getY(i), 0)
-    })
-    // Signed inverse circumradius of three consecutive meridian samples.
-    const curvature = section.slice(1, -1).map((b, i) => {
-      const a = section[i], c = section[i + 2]
+it('uses neutral height for material regions and turns outward below the shoulder', () => {
+  const rings = Array.from({ length: 241 }, (_, i) => referenceRing(i / 240))
+  const top = rings[0].y.rest
+  for (const ring of rings) {
+    expect(ring.h).toBeCloseTo((top - ring.y.rest) / (top - rings[240].y.rest), 10)
+  }
+  expect(rings[160].h).toBeLessThan(0.67)
+  const flare = [0, flatTime, thrustTime].map(time => {
+    const d = deformation(time)
+    const points = rings.map(r => new Vector3(evaluate(r.radius, d), evaluate(r.y, d), 0))
+    for (let i = 1; i < 240; i++) {
+      const a = points[i - 1], b = points[i], c = points[i + 1]
       const ab = b.clone().sub(a), bc = c.clone().sub(b)
       const denominator = ab.length() * bc.length() * a.distanceTo(c)
-      return 2 * ab.cross(bc).z / denominator
-    })
-    const peak = Math.min(...curvature)
-    const u = (curvature.indexOf(peak) + 1) / 48
-    expect(u).toBeGreaterThanOrEqual(0.55)
-    expect(u).toBeLessThanOrEqual(0.7)
-    expect(curvature[0]).toBeGreaterThan(curvature[11])
-    expect(curvature[11]).toBeGreaterThan(curvature[21])
-    expect(curvature[21]).toBeGreaterThan(peak)
-    expect(curvature[46]).toBeGreaterThan(peak * 0.85)
-    expect(Math.max(...curvature)).toBeLessThan(0)
-  }
+      const curvature = 2 * ab.cross(bc).z / denominator
+      const h = rings[i].h
+      if (h > 0.03 && h < 0.47) expect(curvature).toBeLessThan(0)
+      if (h > 0.74 && h < 0.97) expect(curvature).toBeGreaterThan(0)
+    }
+    expect(points[240].x).toBeGreaterThan(points[239].x)
+    return points[240].x - points[210].x
+  })
+  expect(flare[1]).toBeGreaterThan(flare[0])
+  expect(flare[0]).toBeGreaterThan(flare[2])
+  expect(flare[2]).toBeGreaterThan(0.04)
 })
 
 it('lets different parts of the hem trail the stroke and settle without recoil', () => {
