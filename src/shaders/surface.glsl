@@ -18,7 +18,8 @@ roughnessFactor = clamp(roughnessFactor + uNoiseStrength *
   diffuseColor.rgb = mix(diffuseColor.rgb, uBlue, 0.65 * smoothstep(0.2, 0.8, density));
   diffuseColor.rgb *= 0.83 + 0.3 * density + uNoiseStrength * grainTissue;
 #else
-  float acrossTissue = abs(vTissueUv.x * 2.0 - 1.0);
+  // At grazing angles, MSAA can extrapolate UVs past the edge. Bound the cubic highlight.
+  float acrossTissue = clamp(abs(vTissueUv.x * 2.0 - 1.0), 0.0, 1.0);
   float fringe = pow(acrossTissue, 3.0);
   float core = 1.0 - smoothstep(0.0, 0.85, acrossTissue);
   diffuseColor.rgb = mix(diffuseColor.rgb, uBlue, 0.38 * density);
